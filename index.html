@@ -1,0 +1,1878 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f5f0">
+  <meta name="color-scheme" content="light">
+  <meta name="format-detection" content="telephone=no">
+  <!-- PWA 支持：应用清单 / 桌面图标 / 全屏运行 / 禁止搜索引擎收录 -->
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="影视记录">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <!-- 版本号唯一来源：sw.js 不写版本号，界面版本展示与 SW 注册 ?v= 均读取此值；X.0-X.5 迭代规则见 sw.js 顶部注释 -->
+  <meta name="app-version" content="1.0">
+  <title>影视记录</title>
+  <!-- 单文件版：样式与脚本全部内联，无任何外部文件或网络依赖 -->
+  <style>
+/* 影视记录：移动优先，全部样式本地内联，无外部依赖 */
+/* ============================================================
+   设计令牌：字号 / 颜色 / 间距 / 圆角 / 控件与图标尺寸
+   所有组件只引用令牌，不再写死数值
+   ============================================================ */
+:root {
+  /* ---------- 1. 字号阶梯（9 级，rem 令牌：默认 16px 根字号下像素值与原设定一致，并跟随系统字号缩放） ---------- */
+  --fs-10: 0.625rem;   /* 10px 角标、单位、字段提示 */
+  --fs-11: 0.6875rem;  /* 11px 辅助说明、胶囊小按钮 */
+  --fs-12: 0.75rem;    /* 12px 字段行、小字正文 */
+  --fs-13: 0.8125rem;  /* 13px 按钮、表单标签、分类按钮 */
+  --fs-16: 1rem;       /* 16px 触屏输入、小标题、强调数值 */
+  --fs-18: 1.125rem;   /* 18px 空态 / 对话框标题 */
+  --fs-20: 1.25rem;    /* 20px 卡片名称、弹层标题 */
+  --fs-24: 1.5rem;     /* 24px 页面标题、品牌 */
+  --fs-28: 1.75rem;    /* 28px 页面主标题 */
+
+  /* ---------- 2. 颜色阶梯 ---------- */
+  /* 中性色：纸面 0 → 墨色 900（暖纸底 + 灰绿墨色） */
+  --c-paper-0: #ffffff;
+  --c-paper-50: #fafaf7;
+  --c-paper-100: #f5f5f0;
+  --c-paper-200: #eff0eb;
+  --c-paper-300: #e7e8e1;
+  --c-paper-400: #d9dcd3;
+  --c-paper-500: #b1b5af;
+  --c-paper-600: #8a918b;
+  --c-paper-700: #656d67;
+  --c-paper-800: #4c544e;
+  --c-paper-900: #222824;
+  /* 品牌强调色：默认「赤陶」，其余板块由脚本切换 --accent / --accent-soft */
+  --c-brand-50: #f4e9e5;
+  --c-brand-200: #e2d3ce;
+  --c-brand-300: #d8b8ae;
+  --c-brand-500: #a45545;
+  /* 功能色：危险 / 提醒 */
+  --c-danger-50: #fbedeb;
+  --c-danger-500: #b4483e;
+  --c-warn-50: #fbf0dc;
+  --c-warn-700: #8a5a27;
+  /* 透明叠层 */
+  --c-ink-a07: rgba(34, 40, 36, .07);
+  --c-line-a75: rgba(221, 223, 215, .75);
+  --c-line-a85: rgba(228, 230, 222, .85);
+  --c-line-a95: rgba(226, 228, 220, .95);
+  --c-surface-a45: rgba(255, 255, 255, .45);
+  --c-surface-a70: rgba(255, 255, 255, .7);
+  --c-surface-a82: rgba(255, 255, 255, .82);
+  --c-paper-a94: rgba(245, 245, 240, .94);
+  --c-overlay: rgba(25, 30, 27, .42);
+  --c-toast: rgba(35, 42, 37, .94);
+  /* 语义别名 */
+  --paper: var(--c-paper-100);
+  --surface: var(--c-paper-0);
+  --surface-soft: var(--c-paper-50);
+  --field-bg: var(--c-paper-50);
+  --fill: var(--c-paper-200);
+  --ink: var(--c-paper-900);
+  --muted: var(--c-paper-700);
+  --text-subtle: var(--c-paper-600);
+  --text-faint: var(--c-paper-500);
+  --line: var(--c-paper-300);
+  --line-strong: var(--c-paper-400);
+  --on-accent: var(--c-paper-0);
+  --accent: var(--c-brand-500);
+  --accent-soft: var(--c-brand-50);
+  --danger: var(--c-danger-500);
+  --danger-soft: var(--c-danger-50);
+  --warn-ink: var(--c-warn-700);
+  --warn-soft: var(--c-warn-50);
+  /* 阴影阶梯 */
+  --shadow-card: 0 3px 12px rgba(44, 51, 46, .025);
+  --shadow-dialog: 0 12px 36px rgba(42, 48, 43, .08);
+  --shadow-sheet: 0 -16px 60px rgba(25, 30, 27, .15);
+  --shadow-toast: 0 8px 24px rgba(20, 25, 22, .18);
+  --accent-shadow: rgba(164, 85, 69, .26);
+
+  /* ---------- 3. 间距阶梯（4px 基准 + 2px 半步） ---------- */
+  --sp-0-5: 2px;
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-10: 40px;
+  --sp-12: 48px;
+
+  /* ---------- 4. 圆角阶梯 ---------- */
+  --r-xs: 4px;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 20px;
+  --r-2xl: 24px;
+  --r-pill: 999px;
+  --r-round: 50%;
+
+  /* ---------- 5. 控件尺寸 / 图标阶梯 ---------- */
+  --ctl-xs: 32px;
+  --ctl-sm: 36px;
+  --ctl-md: 44px;
+  --ctl-lg: 48px;
+  --ctl-xl: 64px;
+  --icon-sm: 14px;
+  --icon-md: 16px;
+  --icon-lg: 20px;
+  --icon-xl: 22px;
+  --icon-2xl: 56px;
+
+  /* ---------- 6. 布局与安全区 ---------- */
+  --shell-max: 540px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --nav-offset: calc(66px + var(--safe-top));
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+  font-synthesis: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+* { box-sizing: border-box; }
+html { font-size: 100%; background: var(--paper); scroll-behavior: smooth; scroll-padding-top: var(--nav-offset); }
+body { margin: 0; min-width: 320px; overflow-x: hidden; background: var(--paper); }
+button, input, select, textarea { font: inherit; }
+button { color: inherit; cursor: pointer; border: 0; }
+button, select { -webkit-appearance: none; appearance: none; }
+input, textarea, select { color: var(--ink); }
+svg { width: var(--icon-xl); height: var(--icon-xl); fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+[hidden] { display: none !important; }
+.svg-library { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+/* ---------- 页面骨架 ---------- */
+.app-shell { width: 100%; max-width: var(--shell-max); min-height: 100vh; min-height: 100dvh; margin: 0 auto; padding-bottom: calc(var(--sp-10) + var(--safe-bottom)); background: var(--paper); }
+.app-header { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: calc(var(--sp-5) + var(--safe-top)) calc(var(--sp-5) + var(--safe-right)) var(--sp-4) calc(var(--sp-5) + var(--safe-left)); }
+.brand-title { flex: 1 1 auto; min-width: 0; margin: 0; overflow: hidden; font-size: var(--fs-24); line-height: 1; letter-spacing: .16em; text-overflow: ellipsis; white-space: nowrap; }
+.header-actions { display: flex; flex: 0 0 auto; align-items: center; gap: var(--sp-2); }
+.icon-button { display: grid; place-items: center; width: var(--ctl-md); height: var(--ctl-md); padding: 0; border-radius: var(--r-round); background: transparent; }
+.icon-button:active { background: var(--c-ink-a07); }
+.header-menu { border: 1px solid var(--line); background: var(--c-surface-a70); }
+
+/* ---------- 板块切换 ---------- */
+.category-nav { position: sticky; top: var(--safe-top); z-index: 20; display: flex; gap: var(--sp-2); overflow-x: auto; padding: var(--sp-2) calc(var(--sp-5) + var(--safe-right)) var(--sp-3) calc(var(--sp-5) + var(--safe-left)); border-bottom: 1px solid var(--c-line-a75); background: var(--c-paper-a94); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); scrollbar-width: none; scroll-padding: var(--sp-5); }
+.category-nav::-webkit-scrollbar { display: none; }
+.category-button { display: flex; flex: 0 0 auto; align-items: center; gap: var(--sp-2); min-height: var(--ctl-md); padding: 0 var(--sp-3); border: 1px solid transparent; border-radius: var(--r-md); color: var(--muted); background: transparent; font-size: var(--fs-13); transition: background .18s, color .18s, transform .18s; }
+.category-button svg { width: var(--icon-md); height: var(--icon-md); }
+.category-button.active { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 15%, transparent); background: var(--accent-soft); font-weight: 650; }
+.category-button:active { transform: scale(.97); }
+
+main { min-width: 0; padding: 0 calc(var(--sp-4) + var(--safe-right)) 0 calc(var(--sp-4) + var(--safe-left)); }
+
+/* ---------- 概览 ---------- */
+.overview { padding: var(--sp-6) var(--sp-1) var(--sp-5); }
+.section-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--sp-3); margin-bottom: var(--sp-4); }
+.section-heading h2 { margin: 0; overflow-wrap: anywhere; font-size: var(--fs-28); font-weight: 700; letter-spacing: .05em; }
+.total-pill { flex: 0 0 auto; margin-bottom: var(--sp-1); padding: var(--sp-1) var(--sp-3); border-radius: var(--r-pill); color: var(--muted); background: var(--fill); font-size: var(--fs-11); white-space: nowrap; }
+.stats-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2); }
+.stat-card { display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: var(--sp-2); min-width: 0; padding: var(--sp-3); border: 1px solid var(--c-line-a85); border-radius: var(--r-lg); background: var(--c-surface-a82); }
+.stat-label { margin: 0; color: var(--muted); font-size: var(--fs-12); line-height: 1.35; letter-spacing: .01em; }
+.stat-value { display: flex; flex-wrap: wrap; align-items: baseline; max-width: 100%; font-size: var(--fs-20); font-weight: 650; line-height: 1.15; letter-spacing: -.02em; }
+.stat-value-long { font-size: var(--fs-16); letter-spacing: -.03em; }
+.stat-unit { margin-left: var(--sp-0-5); color: var(--muted); font-size: var(--fs-10); font-weight: 450; letter-spacing: 0; }
+
+/* ---------- 记录列表 ---------- */
+.records-section { padding-top: var(--sp-0-5); }
+.records-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-1) var(--sp-3); padding: 0 var(--sp-1) var(--sp-3); }
+.records-heading h2 { margin: 0; scroll-margin-top: var(--nav-offset); font-size: var(--fs-16); font-weight: 700; }
+.records-heading span { color: var(--muted); font-size: var(--fs-11); }
+.search-box { display: flex; align-items: center; height: var(--ctl-lg); padding: 0 var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); transition: border-color .2s, box-shadow .2s; }
+.search-box:focus-within { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); box-shadow: 0 0 0 3px var(--accent-soft); }
+.search-box > svg { flex: 0 0 auto; width: var(--icon-lg); height: var(--icon-lg); color: var(--text-subtle); }
+.search-box input { width: 100%; min-width: 0; height: 100%; padding: 0 var(--sp-3); border: 0; outline: 0; background: transparent; font-size: var(--fs-13); }
+.search-box input::placeholder { color: var(--text-faint); }
+.search-box input::-webkit-search-cancel-button { display: none; }
+.clear-search { display: grid; flex: 0 0 auto; place-items: center; width: var(--ctl-xs); height: var(--ctl-xs); padding: 0; border-radius: var(--r-round); background: var(--fill); }
+.clear-search svg { width: var(--icon-sm); height: var(--icon-sm); color: var(--muted); }
+.list-tools { display: flex; align-items: center; justify-content: flex-end; padding: var(--sp-3) 0; }
+.sort-control { display: flex; flex: 0 0 auto; align-items: center; gap: var(--sp-0-5); min-height: var(--ctl-sm); padding: 0 var(--sp-2) 0 var(--sp-3); border-radius: var(--r-pill); color: var(--accent); background: var(--accent-soft); font-size: var(--fs-12); font-weight: 600; }
+.sort-control span, .sort-control select { font-size: inherit; }
+.sort-control select { max-width: 116px; padding: var(--sp-2) var(--sp-5) var(--sp-2) var(--sp-1); border: 0; outline: 0; color: var(--accent); background-color: transparent; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%); background-position: calc(100% - 9px) 50%, calc(100% - 5px) 50%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; font-weight: 600; }
+
+.record-list { display: grid; gap: var(--sp-3); }
+.record-card { overflow: hidden; border: 1px solid var(--c-line-a95); border-radius: var(--r-xl); background: var(--surface); box-shadow: var(--shadow-card); animation: card-in .24s ease both; }
+.record-main { padding: var(--sp-4) var(--sp-4) var(--sp-3); }
+/* 名称独占整行，超长时由脚本逐级缩小字号 */
+.record-title { display: block; width: 100%; margin: 0 0 var(--sp-3); overflow: hidden; font-size: var(--fs-20); line-height: 1.4; font-weight: 700; letter-spacing: .01em; white-space: nowrap; text-overflow: ellipsis; }
+.record-meta { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); margin-bottom: var(--sp-2); }
+.rating-badge { display: flex; flex: 0 0 auto; align-items: baseline; gap: var(--sp-0-5); padding: var(--sp-1) var(--sp-2); border-radius: var(--r-sm); color: var(--accent); background: var(--accent-soft); font-size: var(--fs-13); font-weight: 750; }
+.rating-badge small { font-size: var(--fs-10); font-weight: 500; opacity: .65; }
+.record-rating { display: flex; flex: 0 1 auto; min-width: 0; margin: 0; }
+.record-fields { display: grid; grid-template-columns: 1fr; gap: 0; margin: 0; }
+.record-field { display: grid; grid-template-columns: minmax(0, 38%) minmax(0, 1fr); gap: var(--sp-3); padding: var(--sp-2) 0; border-top: 1px dashed var(--c-paper-200); font-size: var(--fs-12); line-height: 1.55; }
+.record-field dt { min-width: 0; color: var(--text-subtle); overflow-wrap: anywhere; }
+.record-field dd { min-width: 0; margin: 0; text-align: right; color: var(--c-paper-800); overflow-wrap: anywhere; white-space: pre-wrap; }
+.record-field.note-field { display: block; padding-top: var(--sp-3); }
+.record-field.note-field dd { margin-top: var(--sp-1); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-sm); background: var(--surface-soft); text-align: left; }
+.record-actions { display: flex; flex: 0 0 auto; gap: var(--sp-2); margin-left: auto; }
+.record-actions button { display: flex; align-items: center; gap: var(--sp-1); min-height: var(--ctl-xs); padding: 0 var(--sp-3); border-radius: var(--r-pill); color: var(--muted); background: var(--fill); font-size: var(--fs-11); font-weight: 600; white-space: nowrap; }
+.record-actions button:active { opacity: .82; }
+.record-actions svg { width: var(--icon-sm); height: var(--icon-sm); }
+.record-actions .edit-action { color: var(--on-accent); background: var(--accent); box-shadow: 0 3px 10px color-mix(in srgb, var(--accent) 24%, transparent); }
+.record-actions .delete-action { color: var(--danger); background: var(--danger-soft); }
+.empty-state { padding: var(--sp-12) var(--sp-6) var(--sp-10); border: 1px dashed var(--line-strong); border-radius: var(--r-xl); text-align: center; background: var(--c-surface-a45); }
+.empty-state svg { width: var(--icon-2xl); height: var(--icon-2xl); margin-bottom: var(--sp-3); color: var(--c-paper-500); stroke-width: 1.3; }
+.empty-state h3 { margin: 0 0 var(--sp-2); font-size: var(--fs-18); }
+.empty-state p { margin: 0 auto var(--sp-5); max-width: 240px; color: var(--muted); font-size: var(--fs-12); line-height: 1.7; }
+.empty-state button { min-height: var(--ctl-md); padding: 0 var(--sp-4); border-radius: var(--r-md); color: var(--on-accent); background: var(--accent); font-size: var(--fs-12); }
+.pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--sp-4); padding: var(--sp-5) 0 var(--sp-1); }
+.pagination button { display: flex; align-items: center; justify-content: center; gap: var(--sp-1); min-width: 82px; min-height: var(--ctl-md); padding: 0 var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); font-size: var(--fs-12); }
+.pagination button:disabled { opacity: .38; cursor: default; }
+.pagination svg { width: var(--icon-sm); height: var(--icon-sm); }
+.page-number { min-width: 54px; text-align: center; color: var(--muted); font-size: var(--fs-11); }
+
+/* ---------- 顶部主操作按钮 ---------- */
+.add-button { display: flex; flex: 0 0 auto; align-items: center; justify-content: center; gap: var(--sp-1); min-height: var(--ctl-md); padding: 0 var(--sp-4); border-radius: var(--r-pill); color: var(--on-accent); background: var(--accent); box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 24%, transparent); font-size: var(--fs-13); font-weight: 650; letter-spacing: .02em; transition: transform .15s, opacity .15s; }
+.add-button:active { transform: scale(.96); }
+.add-button svg { width: var(--icon-md); height: var(--icon-md); stroke-width: 2; }
+
+/* ---------- 底部弹层 ---------- */
+.sheet-backdrop, .dialog-backdrop { position: fixed; z-index: 100; inset: 0; display: flex; align-items: flex-end; justify-content: center; padding-top: var(--safe-top); padding-bottom: var(--kb-inset, 0px); background: var(--c-overlay); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); animation: fade-in .18s ease; }
+.sheet { width: 100%; max-width: var(--shell-max); max-height: 92vh; max-height: 92dvh; max-height: min(92dvh, calc(100dvh - var(--kb-inset, 0px) - var(--safe-top) - 8px)); overflow-y: auto; overscroll-behavior: contain; padding: 0 calc(var(--sp-5) + var(--safe-right)) calc(var(--sp-6) + var(--safe-bottom)) calc(var(--sp-5) + var(--safe-left)); border-radius: var(--r-2xl) var(--r-2xl) 0 0; background: var(--surface); box-shadow: var(--shadow-sheet); animation: sheet-up .24s ease; }
+.sheet-handle { width: var(--sp-10); height: var(--sp-1); margin: var(--sp-2) auto; border-radius: var(--r-xs); background: var(--c-paper-400); }
+.sheet-header { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between; margin: 0 calc((var(--sp-5) + var(--safe-right)) * -1) 0 calc((var(--sp-5) + var(--safe-left)) * -1); padding: var(--sp-3) calc(var(--sp-5) + var(--safe-right)) var(--sp-3) calc(var(--sp-5) + var(--safe-left)); background: var(--surface); }
+.sheet-header h2 { margin: 0; font-size: var(--fs-20); }
+.sheet-header .icon-button { margin-right: calc(var(--sp-2) * -1); }
+.eyebrow { margin: 0 0 var(--sp-1); color: var(--accent); font-size: var(--fs-10); font-weight: 750; letter-spacing: .18em; }
+.compact-sheet { max-height: 80vh; max-height: 80dvh; }
+
+/* ---------- 表单 ---------- */
+#record-form { padding-top: var(--sp-0-5); }
+.form-fields { display: grid; gap: var(--sp-4); }
+.form-group { display: grid; gap: var(--sp-2); }
+.form-group label { color: var(--muted); font-size: var(--fs-12); font-weight: 600; }
+.required-mark { margin-left: var(--sp-1); color: var(--accent); }
+.field-hint { margin-left: var(--sp-2); color: var(--text-faint); font-size: var(--fs-10); font-weight: 400; letter-spacing: .02em; }
+.form-group input, .form-group textarea { width: 100%; min-height: var(--ctl-lg); padding: var(--sp-2) var(--sp-3); border: 1px solid var(--line-strong); border-radius: var(--r-md); outline: 0; background: var(--field-bg); font-size: var(--fs-13); transition: border-color .2s, box-shadow .2s; }
+/* 备注与普通输入框保持同一高度、同一宽度 */
+.form-group textarea { height: var(--ctl-lg); min-height: var(--ctl-lg); line-height: 1.5; resize: none; overflow-y: auto; }
+.form-group input:focus, .form-group textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.form-group input.invalid { border-color: var(--danger); }
+.field-row { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: var(--sp-2); }
+.field-row input { min-width: 0; }
+.form-group input::placeholder, .form-group textarea::placeholder { color: var(--text-faint); }
+.primary-button, .secondary-button, .danger-button { min-height: var(--ctl-lg); border-radius: var(--r-md); font-size: var(--fs-13); font-weight: 650; }
+.primary-button { width: 100%; margin-top: var(--sp-5); color: var(--on-accent); background: var(--accent); }
+.primary-button:active { opacity: .88; }
+.form-error { margin: var(--sp-4) 0 calc(var(--sp-2) * -1); padding: var(--sp-3); border-radius: var(--r-md); color: var(--danger); background: var(--danger-soft); font-size: var(--fs-12); line-height: 1.5; }
+.storage-banner { margin: 0 0 var(--sp-4); padding: var(--sp-3) var(--sp-4); border: 1px solid var(--line-strong); border-radius: var(--r-md); color: var(--warn-ink); background: var(--warn-soft); font-size: var(--fs-12); line-height: 1.6; }
+
+/* ---------- 数据管理 ---------- */
+.data-summary { margin-bottom: var(--sp-4); padding: var(--sp-3); border-radius: var(--r-md); color: var(--c-paper-800); background: var(--accent-soft); font-size: var(--fs-12); line-height: 1.65; text-align: center; }
+.data-summary.backup-due { color: var(--warn-ink); background: var(--warn-soft); }
+.data-actions { overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-lg); }
+.data-actions button { display: flex; align-items: center; gap: var(--sp-3); width: 100%; min-height: var(--ctl-xl); padding: var(--sp-3); border-bottom: 1px solid var(--line); background: var(--surface); text-align: left; }
+.data-actions button:last-child { border-bottom: 0; }
+.data-actions button:active { background: var(--surface-soft); }
+.data-actions button > svg { flex: 0 0 auto; width: var(--icon-lg); height: var(--icon-lg); color: var(--accent); }
+.data-actions button span { display: block; flex: 1; }
+.data-actions strong { font-size: var(--fs-13); font-weight: 650; }
+.data-actions .recovery-action { background: var(--warn-soft); }
+.data-actions .recovery-action strong { color: var(--warn-ink); }
+.data-actions .end-icon { width: var(--icon-md); height: var(--icon-md); color: var(--text-faint); }
+.version-note { margin: var(--sp-5) 0 0; color: var(--text-faint); font-size: var(--fs-11); text-align: center; letter-spacing: .1em; }
+
+/* ---------- 确认框 / 提示 ---------- */
+.dialog-backdrop { z-index: 150; align-items: center; padding: var(--sp-6); }
+.confirm-dialog { width: 100%; max-width: 340px; max-height: calc(100dvh - var(--sp-12) - var(--kb-inset, 0px) - var(--safe-top)); overflow-y: auto; padding: var(--sp-6); border-radius: var(--r-xl); background: var(--surface); box-shadow: var(--shadow-dialog); animation: dialog-in .18s ease; }
+.confirm-dialog h2 { margin: 0 0 var(--sp-3); font-size: var(--fs-18); }
+.confirm-dialog p { margin: 0; color: var(--muted); font-size: var(--fs-13); line-height: 1.7; white-space: pre-line; overflow-wrap: anywhere; }
+.confirm-actions { display: flex; gap: var(--sp-3); margin-top: var(--sp-5); }
+.confirm-actions button { flex: 1; }
+.import-mode-box { margin-top: var(--sp-4); }
+.import-option { display: flex; align-items: flex-start; gap: var(--sp-2); margin-bottom: var(--sp-2); padding: var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-md); cursor: pointer; }
+.import-option:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.import-option input { margin-top: 3px; flex: none; }
+.import-option small { display: block; margin-top: 2px; color: var(--muted); font-size: var(--fs-11); line-height: 1.5; }
+.import-phrase-wrap { margin-top: var(--sp-3); color: var(--muted); font-size: var(--fs-12); line-height: 1.5; }
+.import-phrase-wrap input { width: 100%; min-height: var(--ctl-md); margin-top: var(--sp-2); padding: 0 var(--sp-3); border: 1px solid var(--line-strong); border-radius: var(--r-md); color: var(--ink); font-size: var(--fs-16); }
+.secondary-button { border: 1px solid var(--line); background: var(--surface-soft); }
+.danger-button { color: var(--on-accent); background: var(--danger); }
+.danger-button.safe-action { background: var(--accent); }
+.toast { position: fixed; z-index: 200; left: 50%; bottom: calc(94px + var(--safe-bottom)); max-width: min(360px, calc(100% - 48px)); padding: var(--sp-3) var(--sp-4); overflow-wrap: anywhere; border-radius: var(--r-md); color: var(--on-accent); background: var(--c-toast); box-shadow: var(--shadow-toast); font-size: var(--fs-12); line-height: 1.5; text-align: center; opacity: 0; transform: translate(-50%, 12px); transition: opacity .2s, transform .2s; pointer-events: none; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+@keyframes card-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sheet-up { from { transform: translateY(30px); opacity: .5; } to { transform: translateY(0); opacity: 1; } }
+@keyframes dialog-in { from { transform: scale(.96); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+/* ---------- 触屏设备适配 ---------- */
+@media (hover: none) and (pointer: coarse) {
+  /* iOS 对 <16px 输入框会自动放大页面，触控设备统一 16px */
+  .search-box input,
+  .form-group input,
+  .form-group textarea,
+  .sort-control,
+  .sort-control span,
+  .sort-control select { font-size: var(--fs-16); }
+  .record-actions button { min-height: var(--ctl-md); }
+  .clear-search { width: var(--ctl-md); height: var(--ctl-md); }
+}
+
+/* color-mix() 不可用时提供等效回退 */
+@supports not (color: color-mix(in srgb, red 50%, blue 50%)) {
+  .category-button.active { border-color: var(--accent); }
+  .search-box:focus-within { border-color: var(--accent); }
+  .add-button { box-shadow: 0 6px 16px var(--accent-shadow); }
+  .record-actions .edit-action { box-shadow: 0 3px 10px var(--accent-shadow); }
+}
+
+@media (max-width: 359px) {
+  main { padding: 0 var(--sp-3); }
+  .app-header { padding-right: var(--sp-4); padding-left: var(--sp-4); }
+  .brand-title { font-size: var(--fs-20); letter-spacing: .1em; }
+  .add-button { padding: 0 var(--sp-3); font-size: var(--fs-12); }
+  .category-nav { padding-right: var(--sp-4); padding-left: var(--sp-4); }
+  .stat-card { padding: var(--sp-3) var(--sp-2); }
+  .stat-value { font-size: var(--fs-18); }
+  .stat-value-long { font-size: var(--fs-13); }
+  .section-heading h2 { font-size: var(--fs-24); }
+  .record-field { grid-template-columns: minmax(0, 42%) minmax(0, 1fr); }
+  .pagination { gap: var(--sp-3); }
+  .pagination button { min-width: 74px; }
+  .sort-control select { max-width: 104px; }
+}
+
+@media (max-width: 339px) {
+  main { padding: 0 var(--sp-3); }
+  .app-header { padding-right: var(--sp-3); padding-left: var(--sp-3); }
+  .category-nav { padding-right: var(--sp-3); padding-left: var(--sp-3); }
+  .section-heading h2 { font-size: var(--fs-20); }
+  .pagination { gap: var(--sp-2); }
+  .pagination button { min-width: 70px; }
+  .sort-control select { max-width: 96px; }
+}
+
+/* 键盘导航聚焦描边（仅键盘触发，鼠标点击不显示） */
+button:focus-visible, select:focus-visible, input[type="radio"]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* 手机横屏（低高度）压缩纵向留白，避免弹层与首屏被挤压 */
+@media (orientation: landscape) and (max-height: 520px) {
+  .app-header { padding-top: calc(var(--sp-2) + var(--safe-top)); padding-bottom: var(--sp-2); }
+  .overview { padding-top: var(--sp-3); padding-bottom: var(--sp-3); }
+  .sheet { max-height: 96dvh; max-height: min(96dvh, calc(100dvh - var(--kb-inset, 0px) - var(--safe-top))); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation: none !important; transition: none !important; }
+}
+  </style>
+</head>
+<body>
+  <svg class="svg-library" aria-hidden="true">
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="m4 16-.8 4.8L8 20l11-11-4-4L4 16Z"/><path d="m13.8 6.2 4 4"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 3h6l1 4H8l1-4ZM6 7l1 14h10l1-14M10 11v6M14 11v6"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 19h16"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4m-5 5 5-5 5 5M4 20h16"/></symbol>
+    <symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M8 5v14M16 5v14M3 9h5M3 15h5M16 9h5M16 15h5"/></symbol>
+    <symbol id="i-tv" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="m8 3 4 3 4-3"/></symbol>
+    <symbol id="i-anime" viewBox="0 0 24 24"><path d="m12 3 2.3 4.8 5.2.7-3.8 3.7.9 5.3-4.6-2.5-4.6 2.5.9-5.3-3.8-3.7 5.2-.7L12 3Z"/></symbol>
+    <symbol id="i-novel" viewBox="0 0 24 24"><path d="M4 4h6a3 3 0 0 1 3 3v13a3 3 0 0 0-3-3H4V4ZM20 4h-4a3 3 0 0 0-3 3v13a3 3 0 0 1 3-3h4V4Z"/></symbol>
+    <symbol id="i-paper" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6V3Z"/><path d="M14 3v5h5M9 12h6M9 16h6"/></symbol>
+    <symbol id="i-doc" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3V9Z"/></symbol>
+    <symbol id="i-empty" viewBox="0 0 64 64"><path d="M15 13h34v40H15zM22 23h20M22 32h20M22 41h12"/><path d="m39 7 10 6"/></symbol>
+  </svg>
+
+  <div id="app" class="app-shell">
+    <header class="app-header">
+      <h1 class="brand-title">影视记录</h1>
+      <div class="header-actions">
+        <button class="add-button" id="add-record" aria-label="新增记录">
+          <svg><use href="#i-plus"></use></svg>
+          <span>记一笔</span>
+        </button>
+        <button class="icon-button header-menu" id="open-data" aria-label="数据管理">
+          <svg><use href="#i-more"></use></svg>
+        </button>
+      </div>
+    </header>
+
+    <nav class="category-nav" id="category-nav" aria-label="记录板块"></nav>
+
+    <main>
+      <div class="storage-banner" id="storage-banner" role="alert" hidden></div>
+      <section class="overview" aria-labelledby="category-title">
+        <div class="section-heading">
+          <h2 id="category-title"></h2>
+          <span class="total-pill" id="total-pill"></span>
+        </div>
+        <div class="stats-grid" id="stats-grid"></div>
+      </section>
+
+      <section class="records-section" aria-labelledby="records-title">
+        <div class="records-heading">
+          <h2 id="records-title">全部记录</h2>
+          <span id="result-count"></span>
+        </div>
+        <div class="search-box">
+          <svg aria-hidden="true"><use href="#i-search"></use></svg>
+          <input id="search-input" type="search" placeholder="搜索名称、作者或导演" autocomplete="off" aria-label="搜索当前板块">
+          <button id="clear-search" class="clear-search" aria-label="清除搜索" hidden>
+            <svg><use href="#i-close"></use></svg>
+          </button>
+        </div>
+        <div class="list-tools">
+          <label class="sort-control">
+            <span>排序</span>
+            <select id="sort-select" aria-label="记录排序方式">
+              <option value="dateDesc">从新至旧</option>
+              <option value="dateAsc">从旧至新</option>
+              <option value="ratingDesc">评分降序</option>
+              <option value="ratingAsc">评分升序</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="record-list" id="record-list"></div>
+        <nav class="pagination" id="pagination" aria-label="分页"></nav>
+      </section>
+    </main>
+  </div>
+
+  <div class="sheet-backdrop" id="editor-backdrop" hidden>
+    <section class="sheet editor-sheet" role="dialog" aria-modal="true" aria-labelledby="editor-title">
+      <div class="sheet-handle"></div>
+      <header class="sheet-header">
+        <div>
+          <p class="eyebrow" id="editor-eyebrow">NEW ENTRY</p>
+          <h2 id="editor-title">新增记录</h2>
+        </div>
+        <button class="icon-button" data-close="editor" aria-label="关闭">
+          <svg><use href="#i-close"></use></svg>
+        </button>
+      </header>
+      <form id="record-form" novalidate>
+        <div class="form-fields" id="form-fields"></div>
+        <p class="form-error" id="form-error" role="alert" hidden></p>
+        <button type="submit" class="primary-button">保存记录</button>
+      </form>
+    </section>
+  </div>
+
+  <div class="sheet-backdrop" id="data-backdrop" hidden>
+    <section class="sheet compact-sheet" role="dialog" aria-modal="true" aria-labelledby="data-title">
+      <div class="sheet-handle"></div>
+      <header class="sheet-header">
+        <div>
+          <p class="eyebrow">LOCAL DATA</p>
+          <h2 id="data-title">数据管理</h2>
+        </div>
+        <button class="icon-button" data-close="data" aria-label="关闭"><svg><use href="#i-close"></use></svg></button>
+      </header>
+      <div class="data-summary" id="data-summary"></div>
+      <div class="data-actions">
+        <button id="export-json"><svg><use href="#i-download"></use></svg><span><strong>导出数据</strong></span><svg class="end-icon"><use href="#i-chevron"></use></svg></button>
+        <button id="import-json"><svg><use href="#i-upload"></use></svg><span><strong>导入数据</strong></span><svg class="end-icon"><use href="#i-chevron"></use></svg></button>
+        <button id="export-recovery" class="recovery-action" hidden><svg><use href="#i-download"></use></svg><span><strong>导出异常原始数据</strong></span><svg class="end-icon"><use href="#i-chevron"></use></svg></button>
+      </div>
+      <p class="version-note" id="version-note">影视记录 · 本地离线版</p>
+    </section>
+  </div>
+
+  <div class="dialog-backdrop" id="confirm-backdrop" hidden>
+    <section class="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+      <h2 id="confirm-title">确认操作</h2>
+      <p id="confirm-message"></p>
+      <div id="import-mode-box" class="import-mode-box" hidden>
+        <label class="import-option"><input type="radio" name="importModeChoice" value="merge" checked><span><strong>合并导入（推荐）</strong><small>保留现有记录补充新记录；同编号冲突时保留修改时间较新的版本</small></span></label>
+        <label class="import-option"><input type="radio" name="importModeChoice" value="overwrite"><span><strong>覆盖全部旧数据</strong><small>清空当前所有记录，完全替换为备份内容</small></span></label>
+        <div id="import-phrase-wrap" class="import-phrase-wrap" hidden>
+          <label for="import-phrase-input">当前已有数据，请输入 <b>确认覆盖</b> 四个字以执行覆盖</label>
+          <input type="text" id="import-phrase-input" autocomplete="off" spellcheck="false" maxlength="16" placeholder="确认覆盖">
+        </div>
+      </div>
+      <div class="confirm-actions">
+        <button id="confirm-cancel" class="secondary-button">取消</button>
+        <button id="confirm-ok" class="danger-button">确认</button>
+      </div>
+    </section>
+  </div>
+
+  <input type="file" id="import-file" accept="application/json,.json" hidden>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script>
+(() => {
+  "use strict";
+
+  const STORAGE_KEY = "guanyue.records.v1";
+  const SNAPSHOT_KEY = "guanyue.records.snapshot.v1";
+  const RECOVERY_KEY = "guanyue.records.recovery.v1";
+  const LAST_EXPORT_KEY = "guanyue.last-export.v1";
+  const BACKUP_REMINDER_MS = 30 * 24 * 60 * 60 * 1000;
+  const PAGE_SIZE = 20;
+  // 导入边界：避免超大 / 恶意备份冻结主线程、撑爆内存与 localStorage（S01）。
+  const MAX_IMPORT_BYTES = 10 * 1024 * 1024;
+  const MAX_RECORDS_PER_CATEGORY = 20000;
+  const MAX_TEXT_LENGTH = 2000;
+  const numberFormat = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 1 });
+
+  const SCHEMAS = {
+    movies: {
+      name: "电影", icon: "film", color: "#a45545", soft: "#f4e9e5",
+      dateKey: "endDate", search: "搜索片名、导演或备注",
+      fields: [
+        { key: "name", label: "影视作品", type: "text", required: true },
+        { key: "endDate", label: "结束观看时间", type: "datetime", timeKey: "endTime" },
+        { key: "releaseDate", label: "上映时间", type: "date" },
+        { key: "director", label: "导演", type: "text" },
+        { key: "screenwriter", label: "编剧", type: "text" },
+        { key: "rating", label: "评分", type: "rating" },
+        { key: "duration", label: "时长", type: "number", unit: "分钟" },
+        { key: "note", label: "备注", type: "textarea" }
+      ]
+    },
+    series: {
+      name: "电视剧", icon: "tv", color: "#53658f", soft: "#e9edf5",
+      dateKey: "endDate", search: "搜索剧名或导演",
+      fields: [
+        { key: "name", label: "电视剧", type: "text", required: true },
+        { key: "endDate", label: "看完时间", type: "datetime", timeKey: "endTime" },
+        { key: "releaseDate", label: "上映时间", type: "date" },
+        { key: "director", label: "导演", type: "text" },
+        { key: "episodes", label: "总集数", type: "integer", unit: "集" },
+        { key: "episodeMinutes", label: "单集时长", type: "number", unit: "分钟" },
+        { key: "rating", label: "评分", type: "rating" },
+        { key: "startDate", label: "开始观看时间", type: "date" }
+      ]
+    },
+    anime: {
+      name: "动画", icon: "anime", color: "#b27638", soft: "#f7efe3",
+      dateKey: "endDate", search: "搜索动画名称或导演",
+      fields: [
+        { key: "name", label: "动画", type: "text", required: true },
+        { key: "endDate", label: "看完时间", type: "datetime", timeKey: "endTime" },
+        { key: "releaseDate", label: "上映时间", type: "date" },
+        { key: "director", label: "导演", type: "text" },
+        { key: "episodes", label: "总集数", type: "integer", unit: "集" },
+        { key: "rating", label: "评分", type: "rating" },
+        { key: "startDate", label: "开始观看时间", type: "date" }
+      ]
+    },
+    novels: {
+      name: "小说", icon: "novel", color: "#4f7764", soft: "#e8f0eb",
+      dateKey: "endDate", search: "搜索小说名称或作者",
+      fields: [
+        { key: "name", label: "小说", type: "text", required: true },
+        { key: "endDate", label: "结束观看时间", type: "date" },
+        { key: "readingHours", label: "阅读时间", type: "number", unit: "小时" },
+        { key: "releaseDate", label: "出版时间", type: "date" },
+        { key: "author", label: "作者", type: "text" },
+        { key: "words", label: "字数（单位：万字）", type: "number", unit: "万字" },
+        { key: "startDate", label: "开始观看时间", type: "date" }
+      ]
+    },
+    papers: {
+      name: "论文", icon: "paper", color: "#397887", soft: "#e5f0f2",
+      dateKey: "publishedAt", search: "搜索标题、作者或来源",
+      fields: [
+        { key: "name", label: "标题", type: "text", required: true },
+        { key: "author", label: "作者", type: "text" },
+        { key: "source", label: "来源", type: "text" },
+        { key: "publishedAt", label: "论文在知网发布时间", type: "date" }
+      ]
+    },
+    documentaries: {
+      name: "纪录片", icon: "doc", color: "#746587", soft: "#eeebf2",
+      dateKey: "endDate", search: "搜索纪录片名称或导演",
+      fields: [
+        { key: "name", label: "纪录片", type: "text", required: true },
+        { key: "endDate", label: "看完时间", type: "datetime", timeKey: "endTime" },
+        { key: "releaseDate", label: "上映时间", type: "date" },
+        { key: "director", label: "导演", type: "text" },
+        { key: "startDate", label: "开始观看时间", type: "date" }
+      ]
+    }
+  };
+
+  const CATEGORY_KEYS = Object.keys(SCHEMAS);
+  const dom = {};
+  let data = createEmptyData();
+  let activeCategory = "movies";
+  let editingId = null;
+  let searchTimer = null;
+  let toastTimer = null;
+  let confirmResolver = null;
+  let confirmMode = "standard";   // "standard" | "import"，复用同一确认框与历史守卫
+  let importExistingCount = 0;    // 导入确认时当前已有记录数，决定是否要求手写覆盖短语
+  let lastFocusedElement = null;
+  let confirmFocusElement = null;
+  let confirmFocusTimer = null;
+  let editorFocusTimer = null;
+  let pendingSearch = null;
+  let saving = false;
+  let deleting = false;
+  let historyGuard = false;
+  let historyPopFromCode = false;
+  let historyReleaseTimer = null;
+  let viewCache = { signature: "", records: [] };
+  const ui = Object.fromEntries(CATEGORY_KEYS.map(key => [key, { query: "", sort: "dateDesc", page: 1 }]));
+
+  function createEmptyData() {
+    return Object.fromEntries(CATEGORY_KEYS.map(key => [key, []]));
+  }
+
+  function cacheDom() {
+    [
+      "category-nav", "category-title", "total-pill", "stats-grid", "result-count",
+      "search-input", "clear-search", "sort-select", "record-list", "pagination", "add-record", "open-data",
+      "editor-backdrop", "editor-title", "editor-eyebrow", "record-form", "form-fields", "form-error",
+      "data-backdrop", "data-summary", "export-json", "import-json", "export-recovery", "import-file",
+      "confirm-backdrop", "confirm-title", "confirm-message", "confirm-cancel", "confirm-ok", "toast",
+      "import-mode-box", "import-phrase-wrap", "import-phrase-input", "storage-banner"
+    ].forEach(id => { dom[id] = document.getElementById(id); });
+  }
+
+  function setStorageWarning(message) {
+    if (!dom["storage-banner"]) return;
+    dom["storage-banner"].textContent = message || "";
+    dom["storage-banner"].hidden = !message;
+  }
+
+  function checkStorageAtStartup() {
+    try {
+      const k = "__probe_storage__";
+      localStorage.setItem(k, "1");
+      localStorage.removeItem(k);
+      return true;
+    } catch (error) {
+      setStorageWarning("浏览器当前禁止或无法使用本地存储（可能处于隐私模式），本次修改将无法保存到本机，关闭页面后会丢失。请调整浏览器存储设置后再记录。");
+      return false;
+    }
+  }
+
+  function init() {
+    cacheDom();
+    checkStorageAtStartup();
+    // 版本号只读 <meta name="app-version">，界面展示与 sw.js 注册共用同一个值。
+    const version = document.querySelector('meta[name="app-version"]')?.content.trim() || "";
+    if (version) document.getElementById("version-note").textContent = `影视记录 · 版本 ${version}`;
+    data = loadData();
+    buildCategoryNav();
+    bindEvents();
+    render();
+    updateDataSummary();
+    // 供底部 SW 注册脚本判断页面是否空闲：有弹层或输入框聚焦时不自动刷新，保护未提交内容
+    window.__pwaCanReload = () => !topOverlay()
+      && document.activeElement?.tagName !== "INPUT"
+      && document.activeElement?.tagName !== "TEXTAREA";
+    // 备份提醒不再以弹窗形式出现，只在「数据管理」面板内展示状态（见 updateDataSummary）。
+    // B12：把可见视口高度暴露给 CSS，供动态工具栏 / 软键盘场景使用（旧浏览器忽略）。
+    const viewport = window.visualViewport;
+    if (viewport) {
+      const syncViewport = () => {
+        // 布局视口与可见视口的差值 ≈ 软键盘高度；用它把底部弹层顶到键盘之上。
+        const inset = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
+        document.documentElement.style.setProperty("--kb-inset", `${Math.round(inset)}px`);
+      };
+      viewport.addEventListener("resize", syncViewport);
+      viewport.addEventListener("scroll", syncViewport);
+      syncViewport();
+    }
+  }
+
+  function buildCategoryNav() {
+    dom["category-nav"].innerHTML = CATEGORY_KEYS.map(key => {
+      const schema = SCHEMAS[key];
+      return `<button class="category-button" data-category="${key}" aria-pressed="false"><svg aria-hidden="true"><use href="#i-${schema.icon}"></use></svg><span>${schema.name}</span></button>`;
+    }).join("");
+  }
+
+  // B15：切换板块前把尚未提交的防抖查询落到它所属的板块，避免输入内容丢失。
+  function flushPendingSearch() {
+    if (!pendingSearch) return;
+    clearTimeout(searchTimer);
+    ui[pendingSearch.category].query = pendingSearch.value.trim();
+    ui[pendingSearch.category].page = 1;
+    pendingSearch = null;
+  }
+
+  function bindEvents() {
+    dom["category-nav"].addEventListener("click", event => {
+      const button = event.target.closest("[data-category]");
+      if (!button || button.dataset.category === activeCategory) return;
+      flushPendingSearch();
+      activeCategory = button.dataset.category;
+      render();
+      window.scrollTo({ top: 0, behavior: scrollBehavior() });
+    });
+
+    dom["add-record"].addEventListener("click", () => openEditor());
+    dom["record-list"].addEventListener("click", event => {
+      const action = event.target.closest("[data-action]");
+      if (!action) return;
+      if (action.dataset.action === "edit") openEditor(action.dataset.id);
+      if (action.dataset.action === "delete") deleteRecord(action.dataset.id);
+      if (action.dataset.action === "empty-add") openEditor();
+      if (action.dataset.action === "empty-clear") clearSearch();
+    });
+
+    dom["search-input"].addEventListener("input", event => {
+      clearTimeout(searchTimer);
+      const value = event.target.value;
+      const targetCategory = activeCategory;
+      pendingSearch = { category: targetCategory, value };
+      dom["clear-search"].hidden = !value;
+      searchTimer = setTimeout(() => {
+        ui[targetCategory].query = value.trim();
+        ui[targetCategory].page = 1;
+        if (pendingSearch && pendingSearch.category === targetCategory) pendingSearch = null;
+        if (targetCategory === activeCategory) renderRecords();
+      }, 160);
+    });
+    dom["clear-search"].addEventListener("click", () => {
+      clearTimeout(searchTimer);
+      pendingSearch = null;
+      ui[activeCategory].query = "";
+      ui[activeCategory].page = 1;
+      dom["search-input"].value = "";
+      dom["clear-search"].hidden = true;
+      renderRecords();
+      dom["search-input"].focus();
+    });
+    dom["sort-select"].addEventListener("change", event => {
+      ui[activeCategory].sort = event.target.value;
+      ui[activeCategory].page = 1;
+      renderRecords();
+    });
+    dom["pagination"].addEventListener("click", event => {
+      const button = event.target.closest("[data-page]");
+      if (!button || button.disabled) return;
+      ui[activeCategory].page = Number(button.dataset.page);
+      renderRecords();
+      document.getElementById("records-title").scrollIntoView({ behavior: scrollBehavior(), block: "start" });
+    });
+
+    dom["record-form"].addEventListener("submit", saveRecordFromForm);
+    dom["open-data"].addEventListener("click", () => {
+      updateDataSummary();
+      openSheet("data");
+    });
+    dom["export-json"].addEventListener("click", exportJson);
+    dom["import-json"].addEventListener("click", () => dom["import-file"].click());
+    dom["import-file"].addEventListener("change", importJson);
+    dom["export-recovery"].addEventListener("click", exportRecoveryData);
+    // B11：他窗清空数据也要同步；并同步缓存与数据版本号，避免后续 readLatestData 命中旧缓存。
+    window.addEventListener("storage", event => {
+      if (event.key !== STORAGE_KEY) return;
+      if (!event.newValue) {
+        data = createEmptyData();
+        rawCache = null;
+        parsedCache = null;
+        dataVersion += 1;
+        render({ preserveInput: true });
+        updateDataSummary();
+        showToast("其他窗口已清空本地记录");
+        return;
+      }
+      try {
+        data = normalizeImportedData(JSON.parse(event.newValue));
+        rawCache = event.newValue;
+        parsedCache = data;
+        dataVersion += 1;
+        render({ preserveInput: true });
+        updateDataSummary();
+        showToast("已同步其他窗口的最新记录");
+      } catch (error) {
+        showToast("检测到其他窗口的数据异常，当前页面未覆盖原数据");
+      }
+    });
+    document.querySelectorAll("[data-close]").forEach(button => {
+      button.addEventListener("click", () => closeSheet(button.dataset.close));
+    });
+    ["editor", "data"].forEach(name => {
+      dom[`${name}-backdrop`].addEventListener("click", event => {
+        if (event.target === dom[`${name}-backdrop`]) closeSheet(name);
+      });
+    });
+    // B12：软键盘弹出后把当前字段滚到可视区中部，避免被键盘遮住。
+    dom["editor-backdrop"].addEventListener("focusin", event => {
+      if (!event.target.matches("input, textarea, select")) return;
+      setTimeout(() => {
+        if (!dom["editor-backdrop"].hidden) event.target.scrollIntoView({ block: "center", behavior: scrollBehavior() });
+      }, 300);
+    });
+    document.addEventListener("keydown", event => {
+      if (event.isComposing || event.keyCode === 229) return; // 中文输入法组词期间按键交给输入法
+      // B04：弹层打开时把 Tab 限制在弹层内。
+      if (event.key === "Tab") { trapFocus(event); return; }
+      if (event.key !== "Escape") return;
+      if (!dom["confirm-backdrop"].hidden) resolveConfirm(false);
+      else if (!dom["editor-backdrop"].hidden) closeSheet("editor");
+      else if (!dom["data-backdrop"].hidden) closeSheet("data");
+    });
+    // 返回键 / 手势：只关闭当前弹层并回到主界面，不会触发退出浏览器。
+    window.addEventListener("popstate", () => {
+      if (historyPopFromCode) { historyPopFromCode = false; return; }
+      if (!historyGuard) return;
+      historyGuard = false; // 浏览器已经回退掉这条守卫记录
+      closeTopOverlayFromHistory();
+      if (topOverlay()) syncHistoryGuard(); // 下层还有弹层，重新占用一条历史记录
+    });
+    dom["confirm-cancel"].addEventListener("click", () => resolveConfirm(false));
+    dom["confirm-ok"].addEventListener("click", () => resolveConfirm(true));
+    // 视口宽度变化（横竖屏切换 / 分屏）后重新适配名称字号，保证仍然单行完整显示。
+    // 安卓地址栏伸缩、软键盘开合只改变高度，宽度未变时不重复测量，避免无谓的整页重排。
+    let fitTitleTimer = null;
+    let fitWidth = window.innerWidth;
+    window.addEventListener("resize", () => {
+      if (window.innerWidth === fitWidth) return;
+      fitWidth = window.innerWidth;
+      clearTimeout(fitTitleTimer);
+      fitTitleTimer = setTimeout(fitRecordTitles, 120);
+    });
+
+    // 导入方式选择：切换合并/覆盖与输入覆盖确认短语时联动确认按钮状态
+    dom["import-mode-box"].addEventListener("change", () => syncImportChoiceUI());
+    dom["import-phrase-input"].addEventListener("input", () => syncImportChoiceUI());
+    dom["import-phrase-input"].addEventListener("keydown", event => {
+      if (event.key === "Enter") {
+        if (event.isComposing || event.keyCode === 229) return;
+        event.preventDefault(); // 防手快回车误触发覆盖
+      }
+    });
+    // 确认框内输入短语时软键盘弹出，把输入框滚到可视区中部避免被键盘遮挡
+    dom["confirm-backdrop"].addEventListener("focusin", event => {
+      if (event.target.tagName !== "INPUT") return;
+      setTimeout(() => {
+        if (!dom["confirm-backdrop"].hidden) event.target.scrollIntoView({ block: "center", behavior: scrollBehavior() });
+      }, 300);
+    });
+  }
+
+  function render(options) {
+    const schema = SCHEMAS[activeCategory];
+    const currentUi = ui[activeCategory];
+    document.documentElement.style.setProperty("--accent", schema.color);
+    document.documentElement.style.setProperty("--accent-soft", schema.soft);
+    dom["category-title"].textContent = schema.name;
+    // B11：多窗口同步时若用户正在输入，保留未提交文字；板块切换等常规渲染仍以状态为准。
+    const keepTyping = options?.preserveInput && document.activeElement === dom["search-input"];
+    if (!keepTyping) dom["search-input"].value = currentUi.query;
+    dom["search-input"].placeholder = schema.search;
+    dom["clear-search"].hidden = !currentUi.query;
+    dom["sort-select"].value = currentUi.sort;
+    document.querySelectorAll("#category-nav [data-category]").forEach(button => {
+      const isActive = button.dataset.category === activeCategory;
+      button.classList.toggle("active", isActive);
+      button.setAttribute("aria-pressed", String(isActive));
+      if (isActive) centerActiveCategory(button);
+    });
+    renderStats();
+    renderRecords();
+  }
+
+  function centerActiveCategory(button) {
+    const nav = dom["category-nav"];
+    requestAnimationFrame(() => {
+      const left = button.offsetLeft - (nav.clientWidth - button.offsetWidth) / 2;
+      nav.scrollTo({ left: Math.max(0, left), behavior: scrollBehavior() });
+    });
+  }
+
+  function renderStats() {
+    const records = data[activeCategory];
+    const stats = calculateStats(activeCategory, records);
+    dom["total-pill"].textContent = `${records.length} 条记录`;
+    // 三行三项：每行只输出标题与「数值 + 单位」，不渲染任何说明小字。
+    dom["stats-grid"].innerHTML = stats.map(stat => {
+      const text = String(stat.value);
+      const valueClass = text.length > 6 ? "stat-value-long" : "";
+      return `
+      <article class="stat-card">
+        <span class="stat-label">${escapeHtml(stat.label)}</span>
+        <span class="stat-value ${valueClass}">${escapeHtml(text)}<span class="stat-unit">${escapeHtml(stat.unit || "")}</span></span>
+      </article>`;
+    }).join("");
+  }
+
+  function calculateStats(category, records) {
+    const schema = SCHEMAS[category];
+    const count = records.length;
+    const yearCount = records.filter(record => yearOf(record[schema.dateKey]) === currentYear()).length;
+    const validNumberOrZero = value => validNumber(value) || 0;
+    const sum = key => records.reduce((total, record) => total + validNumberOrZero(record[key]), 0);
+    const unique = key => new Set(records.map(record => String(record[key] || "").trim()).filter(Boolean)).size;
+    const reading = category === "novels" || category === "papers";
+    const verb = reading ? "阅读" : category === "movies" ? "观影" : "观看";
+    const unit = category === "novels" ? "本" : category === "papers" ? "篇" : "部";
+    // 年份自动跟随系统当前年份，明年打开时标题会自动变成 2027 年。
+    const stats = [
+      { label: `${currentYear()}年记录`, value: String(yearCount), unit },
+      { label: `累计${verb}`, value: String(count), unit }
+    ];
+    // 第三项：累计时长，统一换算成小时展示（不足 1 小时保留两位小数）。
+    const minutes = category === "movies" ? sum("duration")
+      : category === "series" ? records.reduce((total, record) => total + validNumberOrZero(record.episodes) * validNumberOrZero(record.episodeMinutes), 0)
+      : category === "novels" ? sum("readingHours") * 60
+      : null;
+    if (minutes === null) {
+      // 没有时长字段的板块，第三项改用同类可统计数值，保持三行结构一致。
+      if (category === "anime") stats.push({ label: "累计集数", value: formatNumber(sum("episodes")), unit: "集" });
+      else if (category === "papers") stats.push({ label: "来源数量", value: String(unique("source")), unit: "个" });
+      else stats.push({ label: "涉及导演", value: String(unique("director")), unit: "位" });
+      return stats;
+    }
+    stats.push({ label: "累计时长", value: formatHours(minutes), unit: "小时" });
+    return stats;
+  }
+
+  // 分钟 → 小时：不足 1 小时固定保留两位（43 分钟 → 0.72 小时），其余去掉多余的尾随 0。
+  function formatHours(minutes) {
+    const hours = (validNumber(minutes) || 0) / 60;
+    if (hours < 1) return hours.toFixed(2);
+    return String(Math.round(hours * 100) / 100);
+  }
+
+  function getVisibleRecords() {
+    const schema = SCHEMAS[activeCategory];
+    const currentUi = ui[activeCategory];
+    // 搜索 + 排序结果按「板块 / 数据版本 / 查询 / 排序」缓存，避免每次重绘都全量排序。
+    const signature = [activeCategory, dataVersion, currentUi.query, currentUi.sort].join("|");
+    if (viewCache.signature === signature) return viewCache.records;
+    const query = currentUi.query.toLocaleLowerCase("zh-CN");
+    let records = data[activeCategory].filter(record => {
+      if (!query) return true;
+      const searchable = schema.fields.map(field => record[field.key]).join(" ").toLocaleLowerCase("zh-CN");
+      return searchable.includes(query);
+    });
+
+    const dateKey = schema.dateKey;
+    // 次级排序统一为「结束观看日期从新到旧」，日期相同时再按添加时间兜底。
+    const byDateDesc = (a, b) => compareNullable(a[dateKey], b[dateKey], false) || (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0);
+    records = records.slice().sort((a, b) => {
+      if (currentUi.sort === "ratingDesc") return (validNumber(b.rating) ?? -1) - (validNumber(a.rating) ?? -1) || byDateDesc(a, b);
+      if (currentUi.sort === "ratingAsc") return (validNumber(a.rating) ?? 101) - (validNumber(b.rating) ?? 101) || byDateDesc(a, b);
+      if (currentUi.sort === "dateAsc") return compareNullable(a[dateKey], b[dateKey], true) || (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0);
+      return byDateDesc(a, b);
+    });
+    viewCache = { signature, records };
+    return records;
+  }
+
+  function renderRecords() {
+    const records = getVisibleRecords();
+    const currentUi = ui[activeCategory];
+    const pageCount = Math.max(1, Math.ceil(records.length / PAGE_SIZE));
+    currentUi.page = Math.min(Math.max(1, currentUi.page), pageCount);
+    const start = (currentUi.page - 1) * PAGE_SIZE;
+    const pageRecords = records.slice(start, start + PAGE_SIZE);
+    const hasConditions = Boolean(currentUi.query);
+    dom["result-count"].textContent = hasConditions ? `找到 ${records.length} 条` : `每页 ${PAGE_SIZE} 条`;
+
+    if (!pageRecords.length) {
+      const emptySearch = hasConditions && data[activeCategory].length > 0;
+      dom["record-list"].innerHTML = `<div class="empty-state">
+        <svg aria-hidden="true"><use href="#i-empty"></use></svg>
+        <h3>${emptySearch ? "没有找到匹配记录" : `还没有${SCHEMAS[activeCategory].name}记录`}</h3>
+        <p>${emptySearch ? "试试更换关键词。" : "从第一部作品开始，慢慢建立自己的个人档案。"}</p>
+        <button data-action="${emptySearch ? "empty-clear" : "empty-add"}">${emptySearch ? "清除条件" : "新增第一条记录"}</button>
+      </div>`;
+    } else {
+      dom["record-list"].innerHTML = pageRecords.map((record, index) => recordCard(record, index)).join("");
+      fitRecordTitles();
+    }
+    renderPagination(records.length, pageCount);
+  }
+
+  // 名称单行完整显示：名称行独占整行宽度，超长时按 0.5px 逐级缩小字号（下限 10px），
+  // 六个板块共用同一套卡片渲染，电影 / 电视剧 / 动画 / 小说 / 论文 / 纪录片全部生效。
+  function fitRecordTitles() {
+    if (!dom["record-list"]) return;
+    const range = document.createRange();
+    dom["record-list"].querySelectorAll(".record-title").forEach(title => {
+      title.style.fontSize = "";
+      let size = parseFloat(getComputedStyle(title).fontSize) || 20;
+      const available = title.clientWidth;
+      if (!available) return;
+      const measure = () => {
+        range.selectNodeContents(title);
+        return range.getBoundingClientRect().width;
+      };
+      while (size > 10 && measure() > available + 0.01) {
+        size = Math.max(10, size - 0.5);
+        title.style.fontSize = `${size}px`;
+      }
+    });
+  }
+
+  function recordCard(record, index) {
+    const schema = SCHEMAS[activeCategory];
+    const rating = validNumber(record.rating);
+    const fields = schema.fields.slice(1).filter(field => field.key !== "rating");
+    const rows = fields.map(field => {
+      const value = field.type === "datetime" ? displayDateTime(record, field) : displayValue(record[field.key], field);
+      if (!value) return ""; // 空字段不占整行留白（数字 0 格式化后为 "0" 仍正常显示）
+      const classes = field.type === "textarea" ? "note-field" : "";
+      return `<div class="record-field ${classes}"><dt>${escapeHtml(field.label)}</dt><dd>${escapeHtml(value)}</dd></div>`;
+    }).join("");
+    return `<article class="record-card" style="animation-delay:${Math.min(index * 18, 120)}ms">
+      <div class="record-main">
+        <h3 class="record-title">${escapeHtml(record.name)}</h3>
+        <div class="record-meta">
+          <div class="record-rating">${rating === null ? "" : `<span class="rating-badge">${formatNumber(rating)}<small>/100</small></span>`}</div>
+          <div class="record-actions">
+            <button class="edit-action" data-action="edit" data-id="${escapeHtml(record.id)}" aria-label="编辑 ${escapeHtml(record.name)}"><svg><use href="#i-edit"></use></svg>编辑</button>
+            <button class="delete-action" data-action="delete" data-id="${escapeHtml(record.id)}" aria-label="删除 ${escapeHtml(record.name)}"><svg><use href="#i-trash"></use></svg>删除</button>
+          </div>
+        </div>
+        ${rows ? `<dl class="record-fields">${rows}</dl>` : ""}
+      </div>
+    </article>`;
+  }
+
+  function renderPagination(total, pageCount) {
+    const page = ui[activeCategory].page;
+    if (total <= PAGE_SIZE) {
+      dom["pagination"].innerHTML = total ? `<span class="page-number">共 ${total} 条</span>` : "";
+      return;
+    }
+    dom["pagination"].innerHTML = `
+      <button data-page="${page - 1}" ${page <= 1 ? "disabled" : ""}><svg><use href="#i-left"></use></svg>上一页</button>
+      <span class="page-number">${page} / ${pageCount} 页</span>
+      <button data-page="${page + 1}" ${page >= pageCount ? "disabled" : ""}>下一页<svg><use href="#i-chevron"></use></svg></button>`;
+  }
+
+  function openEditor(id = null) {
+    if (topOverlay()) return; // 已有弹层打开，忽略重复触发
+    saving = false; // 打开新表单即解除上一次保存的防抖窗口，不影响用户连续记录
+    editingId = id;
+    const schema = SCHEMAS[activeCategory];
+    const record = id ? data[activeCategory].find(item => item.id === id) : null;
+    dom["editor-eyebrow"].textContent = id ? "EDIT ENTRY" : "NEW ENTRY";
+    dom["editor-title"].textContent = `${id ? "编辑" : "新增"}${schema.name}记录`;
+    dom["form-error"].hidden = true;
+    dom["form-fields"].innerHTML = schema.fields.map(field => formField(field, record)).join("");
+    openSheet("editor");
+    clearEditorFocusTimer();
+    // B04：定时器可取消，且只有弹层仍打开时才聚焦。
+    // 移动端：进入编辑页不自动聚焦任何输入框，避免一打开就弹出软键盘挡住内容；
+    // 焦点只落在关闭按钮上（不是输入框，不会唤起输入法），
+    // 用户主动点击或触摸输入框时才会聚焦并弹出键盘。
+    editorFocusTimer = setTimeout(() => {
+      editorFocusTimer = null;
+      if (dom["editor-backdrop"].hidden) return;
+      dom["editor-backdrop"].querySelector("[data-close='editor']")?.focus({ preventScroll: true });
+    }, 260);
+  }
+
+  function formField(field, record) {
+    const id = `field-${field.key}`;
+    const stored = record ? record[field.key] : "";
+    const safeValue = stored === undefined || stored === null ? "" : String(stored);
+    const label = `<label for="${id}">${escapeHtml(field.label)}${field.required ? '<span class="required-mark">*</span>' : ""}${field.type === "rating" ? '<span class="field-hint">0–100 分</span>' : ""}${field.unit ? `<span class="field-hint">单位：${escapeHtml(field.unit)}</span>` : ""}</label>`;
+    if (field.type === "textarea") {
+      return `<div class="form-group">${label}<textarea id="${id}" name="${field.key}" maxlength="${MAX_TEXT_LENGTH}">${escapeHtml(safeValue)}</textarea></div>`;
+    }
+    // 日期 / 时间全部改为键盘输入，不唤起系统日期时间选择器：日期 YYYY-MM-DD，时间 HH:MM。
+    if (field.type === "datetime") {
+      const timeValue = isBlank(record?.[field.timeKey]) ? "" : String(record[field.timeKey]);
+      return `<div class="form-group">${label}<div class="field-row">
+        <input id="${id}" name="${field.key}" type="text" inputmode="text" autocomplete="off" maxlength="10" placeholder="YYYY-MM-DD" value="${escapeHtml(safeValue)}"${field.required ? " required" : ""}>
+        <input id="field-${field.timeKey}" name="${field.timeKey}" type="text" inputmode="text" autocomplete="off" maxlength="5" placeholder="HH:MM" value="${escapeHtml(timeValue)}" aria-label="${escapeHtml(field.label)}（时:分）">
+      </div></div>`;
+    }
+    // iOS 数字键盘不含连字符，日期字段用普通键盘输入，允许只填年份。
+    if (field.type === "date") {
+      return `<div class="form-group">${label}<input id="${id}" name="${field.key}" type="text" inputmode="text" autocomplete="off" maxlength="10" placeholder="YYYY-MM-DD" value="${escapeHtml(safeValue)}"${field.required ? " required" : ""}></div>`;
+    }
+    if (field.type === "text") {
+      return `<div class="form-group">${label}<input id="${id}" name="${field.key}" type="text" autocomplete="off" maxlength="${MAX_TEXT_LENGTH}" value="${escapeHtml(safeValue)}"${field.required ? " required" : ""}></div>`;
+    }
+    // 数值 / 评分：数字键盘
+    const inputmode = field.type === "integer" ? "numeric" : "decimal";
+    const step = field.type === "integer" ? "1" : field.type === "rating" ? "0.1" : "any";
+    const max = field.type === "rating" ? ' max="100"' : "";
+    return `<div class="form-group">${label}<input id="${id}" name="${field.key}" type="number" inputmode="${inputmode}" min="0" step="${step}"${max} value="${escapeHtml(safeValue)}"${field.required ? " required" : ""}></div>`;
+  }
+
+  function saveRecordFromForm(event) {
+    event.preventDefault();
+    if (saving) return; // B17：忽略短时间内的重复提交
+    saving = true;
+    const schema = SCHEMAS[activeCategory];
+    const formData = new FormData(dom["record-form"]);
+    const record = {};
+    let error = "";
+
+    // B16：先一次性清掉上次校验残留的错误样式，避免 break 之后的字段留着红框。
+    dom["record-form"].querySelectorAll(".invalid").forEach(node => node.classList.remove("invalid"));
+
+    for (const field of schema.fields) {
+      const input = dom["record-form"].elements[field.key];
+      const rawValue = String(formData.get(field.key) || "").trim();
+      if (field.type === "datetime") {
+        const timeValue = String(formData.get(field.timeKey) || "").trim();
+        // 宽容解析：兼容全角冒号「：」、点号「.」与单数字小时/分钟，统一规范为 HH:MM 存储
+        const normalizedTime = timeValue ? sanitizeTime(timeValue) : "";
+        if (field.required && !rawValue) error = `请填写${field.label}。`;
+        else if (rawValue && !isValidDate(rawValue)) error = `${field.label}格式不正确，请使用 YYYY-MM-DD，也可以只填写年份。`;
+        else if (timeValue && !normalizedTime) error = `${field.label}的时间格式不正确，请使用 HH:MM（如 07:30）。`;
+        else if (timeValue && !isFullDate(rawValue)) error = `${field.label}需先填写完整日期（YYYY-MM-DD），再填写具体时间。`;
+        if (error) {
+          input.classList.add("invalid");
+          input.focus();
+          break;
+        }
+        record[field.key] = rawValue;
+        record[field.timeKey] = normalizedTime;
+        const timeInput = dom["record-form"].elements[field.timeKey];
+        if (timeInput && normalizedTime) timeInput.value = normalizedTime;
+        continue;
+      }
+      if (field.required && !rawValue) error = `请填写${field.label}。`;
+      else if ((field.type === "text" || field.type === "textarea") && rawValue.length > MAX_TEXT_LENGTH) error = `${field.label}内容过长，最多 ${MAX_TEXT_LENGTH} 字。`;
+      else if (field.type === "date" && rawValue && !isValidDate(rawValue)) error = `${field.label}格式不正确，请使用 YYYY-MM-DD，也可以只填写年份。`;
+      else if (["number", "integer", "rating"].includes(field.type) && rawValue) {
+        const number = Number(rawValue);
+        if (!Number.isFinite(number) || number < 0) error = `${field.label}请输入不小于 0 的有效数字。`;
+        else if (field.type === "integer" && !Number.isInteger(number)) error = `${field.label}请输入整数。`;
+        else if (field.type === "rating" && number > 100) error = "评分应在 0 到 100 分之间。";
+      }
+      if (error) {
+        input.classList.add("invalid");
+        input.focus();
+        break;
+      }
+      record[field.key] = ["number", "integer", "rating"].includes(field.type) && rawValue ? Number(rawValue) : rawValue;
+    }
+
+    if (error) {
+      dom["form-error"].textContent = error;
+      dom["form-error"].hidden = false;
+      saving = false;
+      return;
+    }
+
+    const now = Date.now();
+    const wasEditing = Boolean(editingId);
+    const nextData = cloneData(readLatestData());
+    if (wasEditing) {
+      const index = nextData[activeCategory].findIndex(item => item.id === editingId);
+      if (index === -1) {
+        dom["form-error"].textContent = "这条记录已在其他窗口中删除，请关闭表单后确认。";
+        dom["form-error"].hidden = false;
+        saving = false;
+        return;
+      }
+      nextData[activeCategory][index] = { ...nextData[activeCategory][index], ...record, updatedAt: now };
+    } else {
+      nextData[activeCategory].push({ id: createId(), ...record, createdAt: now, updatedAt: now });
+    }
+    if (!persistData(nextData)) { saving = false; return; }
+    closeSheet("editor");
+    renderStats();
+    renderRecords();
+    updateDataSummary();
+    showToast(wasEditing ? "记录已更新" : "已记下这一条");
+    editingId = null;
+    setTimeout(() => { saving = false; }, 300);
+  }
+
+  async function deleteRecord(id) {
+    if (deleting) return; // B17：等待确认期间不允许再次进入删除流程
+    const record = data[activeCategory].find(item => item.id === id);
+    if (!record) return;
+    deleting = true;
+    try {
+      const approved = await askConfirm("删除这条记录？", `《${record.name}》将从当前板块中移除，此操作无法撤销。`, "确认删除");
+      if (!approved) return;
+      const nextData = cloneData(readLatestData());
+      nextData[activeCategory] = nextData[activeCategory].filter(item => item.id !== id);
+      if (!persistData(nextData)) return;
+      renderStats();
+      renderRecords();
+      updateDataSummary();
+      showToast("记录已删除");
+    } finally {
+      deleting = false;
+    }
+  }
+
+  const SHEET_NAMES = ["editor", "data"];
+
+  function topOverlay() {
+    if (!dom["confirm-backdrop"].hidden) return dom["confirm-backdrop"];
+    return SHEET_NAMES.map(name => dom[`${name}-backdrop`]).find(node => !node.hidden) || null;
+  }
+
+  // B04：弹层（含确认框）统一滚动锁 + 背景 inert，避免滚动穿透与点击穿透。
+  function syncOverlayState() {
+    const overlay = topOverlay();
+    document.body.style.overflow = overlay ? "hidden" : "";
+    const app = document.getElementById("app");
+    if (app) app.inert = Boolean(overlay);
+  }
+
+  function trapFocus(event) {
+    const overlay = topOverlay();
+    if (!overlay) return;
+    const focusable = Array.from(overlay.querySelectorAll("button:not([disabled]), input:not([disabled]), select, textarea, [href], [tabindex]:not([tabindex='-1'])"))
+      .filter(node => node.getClientRects().length > 0);
+    if (!focusable.length) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (!overlay.contains(document.activeElement)) { event.preventDefault(); first.focus(); }
+    else if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+  }
+
+  function clearEditorFocusTimer() {
+    clearTimeout(editorFocusTimer);
+    editorFocusTimer = null;
+  }
+
+  // 手机返回键 / 手势：弹层打开时占用一条历史记录，返回只关闭弹层，不会退出页面。
+  function syncHistoryGuard() {
+    const overlayOpen = Boolean(topOverlay());
+    if (overlayOpen) {
+      // 新弹层在释放计时器触发前打开（如「合并 / 覆盖」连续确认）时，撤销释放，沿用已占用的历史记录。
+      clearTimeout(historyReleaseTimer);
+      historyReleaseTimer = null;
+      if (!historyGuard) {
+        historyGuard = true;
+        try { history.pushState({ guanyueOverlay: 1 }, ""); } catch (error) { historyGuard = false; }
+      }
+      return;
+    }
+    if (historyGuard) {
+      // 延后一拍再释放：若紧接着打开了新弹层（例如关闭数据面板后弹出确认框），守卫记录继续保留。
+      clearTimeout(historyReleaseTimer);
+      historyReleaseTimer = setTimeout(() => {
+        historyReleaseTimer = null;
+        if (!historyGuard || topOverlay()) return;
+        historyGuard = false;
+        historyPopFromCode = true;
+        history.back();
+      }, 0);
+    }
+  }
+
+  // 返回时关闭最上层弹层：确认框优先，其次是编辑 / 数据弹层。
+  function closeTopOverlayFromHistory() {
+    if (!dom["confirm-backdrop"].hidden) { resolveConfirm(false); return; }
+    if (!dom["editor-backdrop"].hidden) { closeSheet("editor", true); return; }
+    if (!dom["data-backdrop"].hidden) closeSheet("data", true);
+  }
+
+  function openSheet(name) {
+    lastFocusedElement = document.activeElement;
+    dom[`${name}-backdrop`].hidden = false;
+    syncOverlayState();
+    syncHistoryGuard();
+  }
+
+  function closeSheet(name, fromHistory = false) {
+    dom[`${name}-backdrop`].hidden = true;
+    if (name === "editor") clearEditorFocusTimer();
+    syncOverlayState();
+    // 由浏览器回退触发时不再重复回退，避免把页面一起退出。
+    if (!fromHistory) syncHistoryGuard();
+    if (!dom["confirm-backdrop"].hidden) return; // 确认框接管焦点
+    if (lastFocusedElement && document.contains(lastFocusedElement)) lastFocusedElement.focus({ preventScroll: true });
+  }
+
+  function clearSearch() {
+    clearTimeout(searchTimer);
+    pendingSearch = null;
+    ui[activeCategory].query = "";
+    ui[activeCategory].page = 1;
+    dom["search-input"].value = "";
+    dom["clear-search"].hidden = true;
+    renderRecords();
+  }
+
+  function askConfirm(title, message, okText = "确认", tone = "danger", cancelText = "取消", alertOnly = false) {
+    // B18：已有确认框时先结束旧流程，并忽略新的重复请求，避免两条异步链并发写入数据。
+    if (confirmResolver) {
+      resolveConfirm(false);
+      return Promise.resolve(false);
+    }
+    confirmMode = "standard";
+    confirmFocusElement = document.activeElement;
+    dom["confirm-title"].textContent = title;
+    dom["confirm-message"].textContent = message;
+    dom["import-mode-box"].hidden = true;
+    dom["confirm-cancel"].textContent = cancelText;
+    dom["confirm-cancel"].hidden = Boolean(alertOnly);
+    dom["confirm-ok"].textContent = okText;
+    dom["confirm-ok"].disabled = false;
+    dom["confirm-ok"].classList.toggle("safe-action", tone === "safe");
+    dom["confirm-backdrop"].hidden = false;
+    syncOverlayState();
+    syncHistoryGuard();
+    clearTimeout(confirmFocusTimer);
+    const focusTarget = alertOnly ? dom["confirm-ok"] : dom["confirm-cancel"];
+    confirmFocusTimer = setTimeout(() => focusTarget.focus(), 30);
+    return new Promise(resolve => { confirmResolver = resolve; });
+  }
+
+  // 纯提示弹窗（单按钮、不自动消失）：展示较长的导入错误明细，不用一闪而过的 toast
+  function askAlert(title, message, okText = "知道了") {
+    return askConfirm(title, message, okText, "safe", "取消", true);
+  }
+
+  function getSelectedImportMode() {
+    const picked = dom["import-mode-box"].querySelector('input[name="importModeChoice"]:checked');
+    return picked ? picked.value : "merge";
+  }
+
+  function syncImportChoiceUI() {
+    const mode = getSelectedImportMode();
+    // 当前库里已有数据时，覆盖属于破坏性操作，须手写「确认覆盖」才能点亮按钮；空库不折腾用户
+    const needPhrase = mode === "overwrite" && importExistingCount > 0;
+    dom["import-phrase-wrap"].hidden = !needPhrase;
+    dom["confirm-ok"].textContent = mode === "overwrite" ? "确认覆盖" : "确认合并";
+    dom["confirm-ok"].classList.toggle("safe-action", mode !== "overwrite");
+    dom["confirm-ok"].disabled = needPhrase ? dom["import-phrase-input"].value.trim() !== "确认覆盖" : false;
+  }
+
+  // 导入方式确认：返回 Promise<"merge" | "overwrite" | null>，与统一弹层/焦点/返回键守卫共用一套基础设施
+  function askImportChoice(importedCount, existingCount) {
+    if (confirmResolver) resolveConfirm(false);
+    importExistingCount = existingCount;
+    confirmMode = "import";
+    confirmFocusElement = document.activeElement;
+    dom["confirm-title"].textContent = "选择导入方式";
+    dom["confirm-message"].textContent = `备份内共 ${importedCount} 条有效记录，当前已有 ${existingCount} 条记录。\n合并会保留现有记录；覆盖会用备份完全替换现有全部记录。`;
+    dom["confirm-cancel"].textContent = "取消导入";
+    dom["confirm-cancel"].hidden = false;
+    dom["import-mode-box"].hidden = false;
+    dom["import-mode-box"].querySelectorAll('input[name="importModeChoice"]').forEach(radio => {
+      radio.checked = radio.value === "merge";
+    });
+    dom["import-phrase-input"].value = "";
+    syncImportChoiceUI();
+    dom["confirm-backdrop"].hidden = false;
+    syncOverlayState();
+    syncHistoryGuard();
+    clearTimeout(confirmFocusTimer);
+    confirmFocusTimer = setTimeout(() => dom["confirm-cancel"].focus(), 30);
+    return new Promise(resolve => { confirmResolver = resolve; });
+  }
+
+  function resolveConfirm(result) {
+    const wasImport = confirmMode === "import";
+    clearTimeout(confirmFocusTimer);
+    dom["confirm-backdrop"].hidden = true;
+    dom["import-mode-box"].hidden = true;
+    dom["confirm-cancel"].hidden = false;
+    dom["confirm-ok"].disabled = false;
+    confirmMode = "standard";
+    syncOverlayState();
+    if (confirmResolver) {
+      const resolve = confirmResolver;
+      confirmResolver = null;
+      resolve(wasImport ? (result ? getSelectedImportMode() : null) : result);
+    }
+    const target = confirmFocusElement;
+    confirmFocusElement = null;
+    // 焦点归还触发元素，而不是停留在已隐藏的按钮上。
+    if (target && document.contains(target) && !topOverlay()) target.focus({ preventScroll: true });
+    syncHistoryGuard();
+  }
+
+  function updateDataSummary() {
+    const total = CATEGORY_KEYS.reduce((sum, key) => sum + data[key].length, 0);
+    const lastExport = getLastExportTime();
+    const backupText = lastExport ? `上次备份：${formatBackupTime(lastExport)}` : "尚未导出 JSON 备份";
+    dom["data-summary"].textContent = `共 ${CATEGORY_KEYS.length} 个板块 ${total} 条记录 · ${backupText}`;
+    dom["data-summary"].classList.toggle("backup-due", total > 0 && backupIsDue());
+    try {
+      dom["export-recovery"].hidden = !localStorage.getItem(RECOVERY_KEY);
+    } catch (error) {
+      dom["export-recovery"].hidden = true;
+    }
+  }
+
+  function getLastExportTime() {
+    try {
+      const value = Number(localStorage.getItem(LAST_EXPORT_KEY));
+      return Number.isFinite(value) && value > 0 ? value : 0;
+    } catch (error) {
+      return 0;
+    }
+  }
+
+  function backupIsDue() {
+    const lastExport = getLastExportTime();
+    return !lastExport || Date.now() - lastExport > BACKUP_REMINDER_MS;
+  }
+
+  async function exportJson() {
+    // 导出前重读存储，避免多窗口场景下导出内存里的旧快照。
+    let content;
+    try {
+      content = JSON.stringify({ app: "影视记录", version: 1, exportedAt: new Date().toISOString(), data: readLatestData() }, null, 2);
+    } catch (error) {
+      showToast("备份文件生成失败，请检查记录内容");
+      return;
+    }
+    if (!downloadBlob(content, `影视记录备份-${dateStamp()}.json`, "application/json;charset=utf-8")) {
+      showToast("备份文件生成失败，请检查浏览器下载权限");
+      return;
+    }
+    closeSheet("data");
+    // S04：只有用户确认文件确实保存好，才写入「上次备份」时间；
+    // 否则下载被拦截时不会出现「30 天静默期 → 数据永久丢失」。
+    const confirmed = await askConfirm("备份文件已保存好了吗？", "请确认 JSON 文件已下载并另存到其他位置。\n确认后才会记录本次备份时间；若下载未完成，请取消并重新导出。", "已妥善保存", "safe");
+    if (confirmed) {
+      try { localStorage.setItem(LAST_EXPORT_KEY, String(Date.now())); } catch (error) { /* 仅影响提醒 */ }
+    }
+    updateDataSummary();
+    showToast(confirmed ? "备份时间已记录" : "未记录备份时间，请确认文件已保存");
+  }
+
+  function exportRecoveryData() {
+    try {
+      const raw = localStorage.getItem(RECOVERY_KEY);
+      if (!raw) return;
+      if (!downloadBlob(raw, `影视记录异常原始数据-${dateStamp()}.txt`, "text/plain;charset=utf-8")) {
+        showToast("异常原始数据导出失败，请勿清理浏览器数据");
+        return;
+      }
+      showToast("异常原始数据已导出，请保留该文件用于后续恢复");
+    } catch (error) {
+      showToast("异常原始数据导出失败，请勿清理浏览器数据");
+    }
+  }
+
+  async function importJson(event) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (file.size > MAX_IMPORT_BYTES) {
+      await askAlert("备份文件过大", "备份文件超过 10MB，请确认选择的是影视记录导出的备份文件；过大备份请拆分后再导入。");
+      return;
+    }
+    let imported;
+    try {
+      const text = await file.text();
+      if (text.length > MAX_IMPORT_BYTES) {
+        await askAlert("备份文件过大", "备份文件内容超过 10MB 上限，请拆分后再导入。");
+        return;
+      }
+      let parsed;
+      try {
+        parsed = JSON.parse(text);
+      } catch (parseError) {
+        await askAlert("文件格式不正确", "备份文件不是有效的 JSON，请确认选择的是影视记录导出的备份文件。");
+        return;
+      }
+      // normalizeImportedData 内部执行全量字段级预检，遇非法记录直接抛错（不会静默部分导入）
+      imported = normalizeImportedData(parsed);
+    } catch (error) {
+      await askAlert("备份校验未通过", `${error.message || "备份文件无法读取，请检查文件格式。"}\n\n本次导入已取消，现有记录未做任何改动。`);
+      return;
+    }
+
+    closeSheet("data");
+    const importedCount = CATEGORY_KEYS.reduce((sum, key) => sum + imported[key].length, 0);
+    const existingCount = CATEGORY_KEYS.reduce((sum, key) => sum + readLatestData()[key].length, 0);
+    const mode = await askImportChoice(importedCount, existingCount);
+    if (!mode) { showToast("已取消导入"); return; }
+
+    const nextData = mode === "overwrite" ? imported : cloneData(readLatestData());
+    let addedCount = 0, updatedCount = 0, skippedCount = 0;
+    if (mode === "merge") {
+      CATEGORY_KEYS.forEach(key => {
+        const combined = new Map(nextData[key].map(record => [record.id, record]));
+        imported[key].forEach(record => {
+          const existing = combined.get(record.id);
+          if (!existing) {
+            combined.set(record.id, record);
+            addedCount++;
+          } else if ((Number(record.updatedAt) || 0) > (Number(existing.updatedAt) || 0)) {
+            // 同一条记录的不同版本：保留 updatedAt 较新的一份，而不是无脑保留本地旧版
+            combined.set(record.id, record);
+            updatedCount++;
+          } else {
+            skippedCount++;
+          }
+        });
+        nextData[key] = Array.from(combined.values());
+      });
+    } else {
+      addedCount = importedCount;
+    }
+    CATEGORY_KEYS.forEach(key => { ui[key].page = 1; });
+    if (!persistData(nextData)) return; // 写入失败保留原数据并停留在当前界面
+    render();
+    updateDataSummary();
+    showToast(mode === "merge"
+      ? `合并完成：新增 ${addedCount} 条${updatedCount ? `，更新 ${updatedCount} 条` : ""}${skippedCount ? `，跳过重复 ${skippedCount} 条` : ""}`
+      : "备份已覆盖导入", 3600);
+  }
+
+  function normalizeImportedData(parsed) {
+    const source = parsed?.data || parsed;
+    if (!source || typeof source !== "object" || Array.isArray(source) || !CATEGORY_KEYS.every(key => Array.isArray(source[key]))) {
+      throw new Error("这不是有效的影视记录备份文件");
+    }
+    // S01：条目数与字段长度上限，防止超大备份把主线程 / 内存 / 存储打满。
+    const totalRecords = CATEGORY_KEYS.reduce((sum, key) => sum + source[key].length, 0);
+    if (CATEGORY_KEYS.some(key => source[key].length > MAX_RECORDS_PER_CATEGORY) || totalRecords > MAX_RECORDS_PER_CATEGORY * 2) {
+      throw new Error("备份文件记录数量超出上限，请拆分后再导入");
+    }
+    const normalized = createEmptyData();
+    CATEGORY_KEYS.forEach(key => {
+      const fields = SCHEMAS[key].fields;
+      const usedIds = new Set();
+      normalized[key] = source[key].map((item, index) => {
+        if (!item || typeof item !== "object" || !String(item.name || "").trim()) throw new Error(`${SCHEMAS[key].name}板块第 ${index + 1} 条记录缺少名称`);
+        const name = String(item.name).trim();
+        if (name.length > MAX_TEXT_LENGTH) throw new Error(`${SCHEMAS[key].name}板块第 ${index + 1} 条记录名称过长`);
+        let id = String(item.id || createId()).slice(0, 128);
+        while (usedIds.has(id)) id = createId();
+        usedIds.add(id);
+        const createdAt = Number(item.createdAt);
+        const updatedAt = Number(item.updatedAt);
+        const record = {
+          id,
+          createdAt: Number.isFinite(createdAt) && createdAt > 0 ? createdAt : Date.now(),
+          updatedAt: Number.isFinite(updatedAt) && updatedAt > 0 ? updatedAt : Date.now()
+        };
+        fields.forEach(field => {
+          const value = item[field.key];
+          if (["number", "integer", "rating"].includes(field.type)) {
+            if (isBlank(value)) {
+              record[field.key] = "";
+              return;
+            }
+            const number = Number(value);
+            const invalid = !Number.isFinite(number) || number < 0 || (field.type === "integer" && !Number.isInteger(number)) || (field.type === "rating" && number > 100);
+            if (invalid) throw new Error(`${SCHEMAS[key].name}板块第 ${index + 1} 条记录的“${field.label}”数值无效`);
+            record[field.key] = number;
+          } else {
+            const text = String(value ?? "").trim();
+            if (text.length > MAX_TEXT_LENGTH) throw new Error(`${SCHEMAS[key].name}板块第 ${index + 1} 条记录内容过长（上限 ${MAX_TEXT_LENGTH} 字）`);
+            if ((field.type === "date" || field.type === "datetime") && text && !isValidDate(text)) throw new Error(`${SCHEMAS[key].name}板块第 ${index + 1} 条记录的“${field.label}”日期无效`);
+            record[field.key] = text;
+            // 时间部分宽松处理：无法解析时置空，不影响其余字段的恢复。
+            if (field.type === "datetime") record[field.timeKey] = sanitizeTime(item[field.timeKey]);
+          }
+        });
+        record.name = name;
+        return record;
+      });
+    });
+    return normalized;
+  }
+
+  // S02：不再为每次导出挂一个 120 秒且不回收的定时器；最多同时保留 3 个 Blob URL。
+  const pendingUrls = [];
+  function releaseObjectUrl(entry) {
+    clearTimeout(entry.timer);
+    try { URL.revokeObjectURL(entry.url); } catch (error) { /* 可能已释放 */ }
+    const index = pendingUrls.indexOf(entry);
+    if (index !== -1) pendingUrls.splice(index, 1);
+  }
+
+  function downloadBlob(content, filename, type) {
+    let url;
+    try {
+      const blob = new Blob([content], { type });
+      url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    } catch (error) {
+      if (url) { try { URL.revokeObjectURL(url); } catch (ignored) { /* noop */ } }
+      return false;
+    }
+    // 60 秒足够手机浏览器写盘；超出 3 个待释放 URL 时立即回收最旧的。
+    const entry = { url, timer: null };
+    entry.timer = setTimeout(() => releaseObjectUrl(entry), 60000);
+    pendingUrls.push(entry);
+    while (pendingUrls.length > 3) releaseObjectUrl(pendingUrls[0]);
+    return true;
+  }
+
+  function loadData() {
+    let raw = null;
+    try {
+      raw = localStorage.getItem(STORAGE_KEY);
+    } catch (error) {
+      setStorageWarning("浏览器当前禁止读取本地存储，记录功能无法落盘。请检查浏览器隐私/存储权限设置。");
+      setTimeout(() => showToast("浏览器禁止读取本地存储，请调整浏览器设置后再使用", 6000), 300);
+      return createEmptyData();
+    }
+    if (!raw) {
+      const snapshot = readSnapshot();
+      if (snapshot) {
+        // B14：快照恢复后立即回写主数据，避免主存储长期空缺、数据只剩单一副本。
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, data: snapshot })); } catch (error) { /* 存储被禁用时仍可用内存数据继续操作 */ }
+        setTimeout(() => showToast("主记录不存在，已从最近的内部快照恢复", 5000), 300);
+      }
+      return snapshot || createEmptyData();
+    }
+    try {
+      return normalizeImportedData(JSON.parse(raw));
+    } catch (error) {
+      try { localStorage.setItem(RECOVERY_KEY, raw); } catch (storageError) { /* 保留主存储原样 */ }
+      const snapshot = readSnapshot();
+      if (snapshot) {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, data: snapshot })); } catch (storageError) { /* 快照仍可继续读取 */ }
+      }
+      setTimeout(() => showToast(snapshot ? "主数据异常，已载入最近快照；异常原始数据已保留" : "主数据异常，原始数据已保留，请在数据管理中导出", 6500), 300);
+      return snapshot || createEmptyData();
+    }
+  }
+
+  function readSnapshot() {
+    try {
+      const raw = localStorage.getItem(SNAPSHOT_KEY);
+      return raw ? normalizeImportedData(JSON.parse(raw)) : null;
+    } catch (error) {
+      return null;
+    }
+  }
+
+  // 同一份原始字符串只解析一次，避免每次保存/删除都全量 JSON.parse + normalize（S03）。
+  let rawCache = null;
+  let parsedCache = null;
+  let dataVersion = 0;
+
+  function readLatestData() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      // 主键明确为 null 说明存储已被清空：返回空数据，绝不回退旧快照 readSnapshot() 或旧内存 data，
+      // 否则会把已删除/已清空的记录“复活”并重新写回主键。快照恢复只在启动 loadData 容灾时做一次。
+      if (!raw) return createEmptyData();
+      if (raw === rawCache && parsedCache) return cloneData(parsedCache);
+      const parsed = normalizeImportedData(JSON.parse(raw));
+      rawCache = raw;
+      parsedCache = parsed;
+      return parsed;
+    } catch (error) {
+      return data;
+    }
+  }
+
+  function cloneData(source) {
+    return Object.fromEntries(CATEGORY_KEYS.map(key => [key, (source[key] || []).map(record => ({ ...record }))]));
+  }
+
+  function persistData(nextData) {
+    let serialized;
+    try {
+      serialized = JSON.stringify({ version: 1, data: nextData });
+    } catch (error) {
+      showToast("保存失败：数据无法序列化，请检查记录内容。", 6000);
+      return false;
+    }
+    // B02：主数据优先写入；快照只是尽力而为的冗余副本。
+    // 旧逻辑先写快照再写主数据，配额不足时会出现「快照新、主数据旧」的不一致，且本次修改全部丢失。
+    try {
+      localStorage.setItem(STORAGE_KEY, serialized);
+    } catch (error) {
+      // 配额紧张时先释放旧快照，再重试一次主数据写入。
+      try {
+        localStorage.removeItem(SNAPSHOT_KEY);
+        localStorage.setItem(STORAGE_KEY, serialized);
+      } catch (retryError) {
+        setStorageWarning("本地存储写入失败（可能空间已满或被浏览器禁用），本次修改未写入。请先导出备份并清理浏览器存储空间，保存成功后本提示会自动消失。");
+        showToast("保存失败：未覆盖原有记录。请先导出备份，再清理浏览器存储空间。", 6000);
+        return false;
+      }
+    }
+    try { localStorage.setItem(SNAPSHOT_KEY, serialized); } catch (error) { /* 快照失败不影响已保存的主数据 */ }
+    rawCache = serialized;
+    parsedCache = nextData;
+    data = nextData;
+    dataVersion += 1;
+    setStorageWarning(""); // 主数据成功写入，说明存储已恢复可用，自动收起常驻告警
+    return true;
+  }
+
+  function isValidDate(value) {
+    const match = /^(\d{4})(?:-(0[1-9]|1[0-2])(?:-(0[1-9]|[12]\d|3[01]))?)?$/.exec(value);
+    if (!match) return false;
+    if (!match[3]) return true;
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    const day = Number(match[3]);
+    // B13：Date.UTC 会把 0–99 年映射到 1900–1999，改用 setUTCFullYear 才能正确支持 0000–0099 年。
+    const date = new Date(0);
+    date.setUTCFullYear(year, month - 1, day);
+    date.setUTCHours(0, 0, 0, 0);
+    return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+  }
+
+  // 只有完整日期（YYYY-MM-DD）才允许搭配具体时间。
+  function isFullDate(value) { return /^\d{4}-\d{2}-\d{2}$/.test(String(value || "")); }
+  function isValidTime(value) { return /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/.test(String(value || "").trim()); }
+
+  // 宽容解析时间："9:05" / "13:00:00" / 全角冒号 "9：05" / 点号 "9.5" 统一成 HH:MM；无法识别返回空串。
+  function sanitizeTime(value) {
+    const match = /^(\d{1,2})\s*[:：.]\s*(\d{1,2})(?:\s*[:：.]\s*\d{1,2})?$/.exec(String(value ?? "").trim());
+    if (!match) return "";
+    const hour = Number(match[1]);
+    const minute = Number(match[2]);
+    if (hour > 23 || minute > 59) return "";
+    return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+  }
+
+  // CSS 的 prefers-reduced-motion 不会覆盖 JS 里显式写的 behavior:'smooth'，这里统一按偏好降级
+  function reducedMotion() {
+    return Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
+  }
+  function scrollBehavior() {
+    return reducedMotion() ? "auto" : "smooth";
+  }
+
+  // 结束观看时间：日期与时间合并展示，缺时间时只显示日期；都为空则保持空白。
+  function displayDateTime(record, field) {
+    const dateText = isBlank(record[field.key]) ? "" : String(record[field.key]);
+    const timeText = field.timeKey && !isBlank(record[field.timeKey]) ? String(record[field.timeKey]) : "";
+    return `${dateText} ${timeText}`.trim();
+  }
+
+  function displayValue(value, field) {
+    // 空栏目一律留白，不显示「未填写」。
+    if (isBlank(value)) return "";
+    if (field.unit) return `${formatNumber(value)} ${field.unit}`;
+    return String(value);
+  }
+
+  function compareNullable(a, b, ascending) {
+    if (!a && !b) return 0;
+    if (!a) return 1;
+    if (!b) return -1;
+    return ascending ? String(a).localeCompare(String(b)) : String(b).localeCompare(String(a));
+  }
+
+  function validNumber(value) {
+    if (value === "" || value === null || value === undefined) return null;
+    const number = Number(value);
+    return Number.isFinite(number) ? number : null;
+  }
+
+  function isBlank(value) { return value === "" || value === null || value === undefined; }
+  function yearOf(value) { return /^\d{4}/.test(String(value || "")) ? Number(String(value).slice(0, 4)) : null; }
+  function currentYear() { return new Date().getFullYear(); }
+  function formatNumber(value) { return numberFormat.format(validNumber(value) ?? 0); }
+  function formatBackupTime(timestamp) {
+    const date = new Date(timestamp);
+    const pad = value => String(value).padStart(2, "0");
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  }
+  function dateStamp() {
+    const now = new Date();
+    const pad = number => String(number).padStart(2, "0");
+    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  }
+  function createId() { return globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`; }
+  function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>'"]/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" })[character]);
+  }
+
+  function showToast(message, duration = 2600) {
+    clearTimeout(toastTimer);
+    dom.toast.textContent = message;
+    dom.toast.classList.add("show");
+    toastTimer = setTimeout(() => dom.toast.classList.remove("show"), duration);
+  }
+
+  init();
+})();
+  </script>
+
+  <!-- PWA 离线缓存注册（与起床打卡同一套模板，两应用保持一致）
+       · 版本号唯一来源为 <meta name="app-version">，注册地址自动拼 ?v= 触发更新，sw.js 内不写版本号
+       · updateViaCache:'none' + 回前台主动 update()；新 SW 接管后等弹层关闭、非输入态再安全刷新（首次安装不刷新）
+       · 前台版本比对：只改 index.html 升版本时，切回前台对比线上 meta 版本不一致也会安全刷新 -->
+  <script>
+  (function () {
+    'use strict';
+    if (!('serviceWorker' in navigator)) return;
+    var host = location.hostname;
+    if (location.protocol !== 'https:' && host !== 'localhost' && host !== '127.0.0.1') return;
+
+    var hadController = !!navigator.serviceWorker.controller;   // 首次安装不刷新
+    var reloading = false;
+    var lastRemoteCheck = 0;
+
+    function canReloadNow() {
+      if (typeof window.__pwaCanReload === 'function') {
+        try { return window.__pwaCanReload(); } catch (e) { return false; }
+      }
+      return !document.querySelector('.sheet-backdrop:not([hidden]), .dialog-backdrop:not([hidden]), .tsheet-mask:not([hidden]), .modal-mask:not([hidden])');
+    }
+
+    function refreshWhenIdle() {
+      if (reloading) return;
+      if (!canReloadNow()) { setTimeout(refreshWhenIdle, 1200); return; }
+      reloading = true;
+      window.location.reload();
+    }
+
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (hadController) refreshWhenIdle();
+      hadController = true;
+    });
+
+    function checkRemoteHtmlVersion() {
+      var now = Date.now();
+      if (now - lastRemoteCheck < 30000) return; // 30 秒节流，避免频繁拉取
+      lastRemoteCheck = now;
+      var meta = document.querySelector('meta[name="app-version"]');
+      var localVer = meta ? meta.content.trim() : '';
+      if (!localVer) return;
+      fetch('./index.html', { cache: 'no-cache', credentials: 'same-origin' })
+        .then(function (res) { return res.ok ? res.text() : ''; })
+        .then(function (html) {
+          if (!html) return;
+          var doc = new DOMParser().parseFromString(html, 'text/html');
+          var remoteMeta = doc.querySelector('meta[name="app-version"]');
+          var remoteVer = remoteMeta ? remoteMeta.content.trim() : '';
+          if (remoteVer && remoteVer !== localVer) refreshWhenIdle();
+        })
+        .catch(function () { /* 断网或离线时静默忽略 */ });
+    }
+
+    window.addEventListener('load', function () {
+      var meta = document.querySelector('meta[name="app-version"]');
+      var version = meta ? meta.content.trim() : '';
+      var swUrl = './sw.js' + (version ? '?v=' + encodeURIComponent(version) : '');
+      navigator.serviceWorker.register(swUrl, { updateViaCache: 'none' }).then(function (registration) {
+        registration.update();
+        document.addEventListener('visibilitychange', function () {
+          if (document.visibilityState !== 'visible') return;
+          registration.update();
+          checkRemoteHtmlVersion();
+        });
+      }).catch(function () { /* 注册失败不影响记录功能 */ });
+    });
+  })();
+  </script>
+</body>
+</html>
