@@ -16,7 +16,7 @@
   <meta name="apple-mobile-web-app-title" content="影视记录">
   <meta name="robots" content="noindex,nofollow,noarchive">
   <!-- 版本号唯一来源：sw.js 不写版本号，界面版本展示与 SW 注册 ?v= 均读取此值；X.0-X.5 迭代规则见 sw.js 顶部注释 -->
-  <meta name="app-version" content="1.0">
+  <meta name="app-version" content="1.1">
   <title>影视记录</title>
   <!-- 单文件版：样式与脚本全部内联，无任何外部文件或网络依赖 -->
   <style>
@@ -249,7 +249,6 @@ main { min-width: 0; padding: 0 calc(var(--sp-4) + var(--safe-right)) 0 calc(var
 .sheet-header { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between; margin: 0 calc((var(--sp-5) + var(--safe-right)) * -1) 0 calc((var(--sp-5) + var(--safe-left)) * -1); padding: var(--sp-3) calc(var(--sp-5) + var(--safe-right)) var(--sp-3) calc(var(--sp-5) + var(--safe-left)); background: var(--surface); }
 .sheet-header h2 { margin: 0; font-size: var(--fs-20); }
 .sheet-header .icon-button { margin-right: calc(var(--sp-2) * -1); }
-.eyebrow { margin: 0 0 var(--sp-1); color: var(--accent); font-size: var(--fs-10); font-weight: 750; letter-spacing: .18em; }
 .compact-sheet { max-height: 80vh; max-height: 80dvh; }
 
 /* ---------- 表单 ---------- */
@@ -257,7 +256,6 @@ main { min-width: 0; padding: 0 calc(var(--sp-4) + var(--safe-right)) 0 calc(var
 .form-fields { display: grid; gap: var(--sp-4); }
 .form-group { display: grid; gap: var(--sp-2); }
 .form-group label { color: var(--muted); font-size: var(--fs-12); font-weight: 600; }
-.required-mark { margin-left: var(--sp-1); color: var(--accent); }
 .field-hint { margin-left: var(--sp-2); color: var(--text-faint); font-size: var(--fs-10); font-weight: 400; letter-spacing: .02em; }
 .form-group input, .form-group textarea { width: 100%; min-height: var(--ctl-lg); padding: var(--sp-2) var(--sp-3); border: 1px solid var(--line-strong); border-radius: var(--r-md); outline: 0; background: var(--field-bg); font-size: var(--fs-13); transition: border-color .2s, box-shadow .2s; }
 /* 备注与普通输入框保持同一高度、同一宽度 */
@@ -459,10 +457,7 @@ button:focus-visible, select:focus-visible, input[type="radio"]:focus-visible {
     <section class="sheet editor-sheet" role="dialog" aria-modal="true" aria-labelledby="editor-title">
       <div class="sheet-handle"></div>
       <header class="sheet-header">
-        <div>
-          <p class="eyebrow" id="editor-eyebrow">NEW ENTRY</p>
-          <h2 id="editor-title">新增记录</h2>
-        </div>
+        <h2 id="editor-title">新增记录</h2>
         <button class="icon-button" data-close="editor" aria-label="关闭">
           <svg><use href="#i-close"></use></svg>
         </button>
@@ -479,10 +474,7 @@ button:focus-visible, select:focus-visible, input[type="radio"]:focus-visible {
     <section class="sheet compact-sheet" role="dialog" aria-modal="true" aria-labelledby="data-title">
       <div class="sheet-handle"></div>
       <header class="sheet-header">
-        <div>
-          <p class="eyebrow">LOCAL DATA</p>
-          <h2 id="data-title">数据管理</h2>
-        </div>
+        <h2 id="data-title">数据管理</h2>
         <button class="icon-button" data-close="data" aria-label="关闭"><svg><use href="#i-close"></use></svg></button>
       </header>
       <div class="data-summary" id="data-summary"></div>
@@ -641,7 +633,7 @@ button:focus-visible, select:focus-visible, input[type="radio"]:focus-visible {
     [
       "category-nav", "category-title", "total-pill", "stats-grid", "result-count",
       "search-input", "clear-search", "sort-select", "record-list", "pagination", "add-record", "open-data",
-      "editor-backdrop", "editor-title", "editor-eyebrow", "record-form", "form-fields", "form-error",
+      "editor-backdrop", "editor-title", "record-form", "form-fields", "form-error",
       "data-backdrop", "data-summary", "export-json", "import-json", "export-recovery", "import-file",
       "confirm-backdrop", "confirm-title", "confirm-message", "confirm-cancel", "confirm-ok", "toast",
       "import-mode-box", "import-phrase-wrap", "import-phrase-input", "storage-banner"
@@ -661,7 +653,11 @@ button:focus-visible, select:focus-visible, input[type="radio"]:focus-visible {
       localStorage.removeItem(k);
       return true;
     } catch (error) {
-      setStorageWarning("浏览器当前禁止或无法使用本地存储（可能处于隐私模式），本次修改将无法保存到本机，关闭页面后会丢失。请调整浏览器存储设置后再记录。");
+      // 存储已满与隐私模式被禁用都会在这里抛错，不能再一口咬定是「被禁止」，按错误类型区分提示
+      const quota = Boolean(error) && (error.name === "QuotaExceededError" || error.code === 22 || error.code === 1014);
+      setStorageWarning(quota
+        ? "浏览器本地存储空间不足或写入受限（可能是存储已满，或处于隐私/无痕模式），本次修改可能无法保存到本机。请先导出备份并清理浏览器存储空间后再记录。"
+        : "浏览器当前禁止或无法使用本地存储（可能处于隐私模式），本次修改将无法保存到本机，关闭页面后会丢失。请调整浏览器存储设置后再记录。");
       return false;
     }
   }
@@ -866,6 +862,8 @@ button:focus-visible, select:focus-visible, input[type="radio"]:focus-visible {
   }
 
   function render(options) {
+    // 先把还在防抖窗口里的搜索落到所属板块，避免多窗同步 / 导入重绘时输入框文字与结果列表不同步
+    flushPendingSearch();
     const schema = SCHEMAS[activeCategory];
     const currentUi = ui[activeCategory];
     document.documentElement.style.setProperty("--accent", schema.color);
@@ -953,7 +951,8 @@ button:focus-visible, select:focus-visible, input[type="radio"]:focus-visible {
     const schema = SCHEMAS[activeCategory];
     const currentUi = ui[activeCategory];
     // 搜索 + 排序结果按「板块 / 数据版本 / 查询 / 排序」缓存，避免每次重绘都全量排序。
-    const signature = [activeCategory, dataVersion, currentUi.query, currentUi.sort].join("|");
+    // 用 JSON 序列化生成签名，避免查询词里带分隔符时与相邻字段拼接撞车。
+    const signature = JSON.stringify([activeCategory, dataVersion, currentUi.query, currentUi.sort]);
     if (viewCache.signature === signature) return viewCache.records;
     const query = currentUi.query.toLocaleLowerCase("zh-CN");
     let records = data[activeCategory].filter(record => {
@@ -1064,7 +1063,6 @@ button:focus-visible, select:focus-visible, input[type="radio"]:focus-visible {
     editingId = id;
     const schema = SCHEMAS[activeCategory];
     const record = id ? data[activeCategory].find(item => item.id === id) : null;
-    dom["editor-eyebrow"].textContent = id ? "EDIT ENTRY" : "NEW ENTRY";
     dom["editor-title"].textContent = `${id ? "编辑" : "新增"}${schema.name}记录`;
     dom["form-error"].hidden = true;
     dom["form-fields"].innerHTML = schema.fields.map(field => formField(field, record)).join("");
@@ -1085,21 +1083,21 @@ button:focus-visible, select:focus-visible, input[type="radio"]:focus-visible {
     const id = `field-${field.key}`;
     const stored = record ? record[field.key] : "";
     const safeValue = stored === undefined || stored === null ? "" : String(stored);
-    const label = `<label for="${id}">${escapeHtml(field.label)}${field.required ? '<span class="required-mark">*</span>' : ""}${field.type === "rating" ? '<span class="field-hint">0–100 分</span>' : ""}${field.unit ? `<span class="field-hint">单位：${escapeHtml(field.unit)}</span>` : ""}</label>`;
+    const label = `<label for="${id}">${escapeHtml(field.label)}${field.type === "rating" ? '<span class="field-hint">0–100 分</span>' : ""}${field.unit ? `<span class="field-hint">单位：${escapeHtml(field.unit)}</span>` : ""}</label>`;
     if (field.type === "textarea") {
       return `<div class="form-group">${label}<textarea id="${id}" name="${field.key}" maxlength="${MAX_TEXT_LENGTH}">${escapeHtml(safeValue)}</textarea></div>`;
     }
-    // 日期 / 时间全部改为键盘输入，不唤起系统日期时间选择器：日期 YYYY-MM-DD，时间 HH:MM。
+    // 日期 / 时间全部改为键盘输入，不唤起系统日期时间选择器：日期 YYYY-MM-DD，时间 HH:MM；输入框不显示占位提示。
     if (field.type === "datetime") {
       const timeValue = isBlank(record?.[field.timeKey]) ? "" : String(record[field.timeKey]);
       return `<div class="form-group">${label}<div class="field-row">
-        <input id="${id}" name="${field.key}" type="text" inputmode="text" autocomplete="off" maxlength="10" placeholder="YYYY-MM-DD" value="${escapeHtml(safeValue)}"${field.required ? " required" : ""}>
-        <input id="field-${field.timeKey}" name="${field.timeKey}" type="text" inputmode="text" autocomplete="off" maxlength="5" placeholder="HH:MM" value="${escapeHtml(timeValue)}" aria-label="${escapeHtml(field.label)}（时:分）">
+        <input id="${id}" name="${field.key}" type="text" inputmode="text" autocomplete="off" maxlength="10" value="${escapeHtml(safeValue)}"${field.required ? " required" : ""}>
+        <input id="field-${field.timeKey}" name="${field.timeKey}" type="text" inputmode="text" autocomplete="off" maxlength="5" value="${escapeHtml(timeValue)}" aria-label="${escapeHtml(field.label)}（时:分）">
       </div></div>`;
     }
     // iOS 数字键盘不含连字符，日期字段用普通键盘输入，允许只填年份。
     if (field.type === "date") {
-      return `<div class="form-group">${label}<input id="${id}" name="${field.key}" type="text" inputmode="text" autocomplete="off" maxlength="10" placeholder="YYYY-MM-DD" value="${escapeHtml(safeValue)}"${field.required ? " required" : ""}></div>`;
+      return `<div class="form-group">${label}<input id="${id}" name="${field.key}" type="text" inputmode="text" autocomplete="off" maxlength="10" value="${escapeHtml(safeValue)}"${field.required ? " required" : ""}></div>`;
     }
     if (field.type === "text") {
       return `<div class="form-group">${label}<input id="${id}" name="${field.key}" type="text" autocomplete="off" maxlength="${MAX_TEXT_LENGTH}" value="${escapeHtml(safeValue)}"${field.required ? " required" : ""}></div>`;
@@ -1127,21 +1125,28 @@ button:focus-visible, select:focus-visible, input[type="radio"]:focus-visible {
       const input = dom["record-form"].elements[field.key];
       const rawValue = String(formData.get(field.key) || "").trim();
       if (field.type === "datetime") {
+        const timeInput = dom["record-form"].elements[field.timeKey];
         const timeValue = String(formData.get(field.timeKey) || "").trim();
         // 宽容解析：兼容全角冒号「：」、点号「.」与单数字小时/分钟，统一规范为 HH:MM 存储
         const normalizedTime = timeValue ? sanitizeTime(timeValue) : "";
+        // 时间相关的错误要把红框和焦点落在时间输入框上，而不是让日期框背锅
+        let errorTarget = input;
         if (field.required && !rawValue) error = `请填写${field.label}。`;
         else if (rawValue && !isValidDate(rawValue)) error = `${field.label}格式不正确，请使用 YYYY-MM-DD，也可以只填写年份。`;
-        else if (timeValue && !normalizedTime) error = `${field.label}的时间格式不正确，请使用 HH:MM（如 07:30）。`;
-        else if (timeValue && !isFullDate(rawValue)) error = `${field.label}需先填写完整日期（YYYY-MM-DD），再填写具体时间。`;
+        else if (timeValue && !normalizedTime) {
+          error = `${field.label}的时间格式不正确，请使用 HH:MM（如 07:30）。`;
+          errorTarget = timeInput || input;
+        } else if (timeValue && !isFullDate(rawValue)) {
+          error = `${field.label}需先填写完整日期（YYYY-MM-DD），再填写具体时间。`;
+          errorTarget = timeInput || input;
+        }
         if (error) {
-          input.classList.add("invalid");
-          input.focus();
+          errorTarget.classList.add("invalid");
+          errorTarget.focus();
           break;
         }
         record[field.key] = rawValue;
         record[field.timeKey] = normalizedTime;
-        const timeInput = dom["record-form"].elements[field.timeKey];
         if (timeInput && normalizedTime) timeInput.value = normalizedTime;
         continue;
       }
@@ -1573,8 +1578,9 @@ button:focus-visible, select:focus-visible, input[type="radio"]:focus-visible {
             if (text.length > MAX_TEXT_LENGTH) throw new Error(`${SCHEMAS[key].name}板块第 ${index + 1} 条记录内容过长（上限 ${MAX_TEXT_LENGTH} 字）`);
             if ((field.type === "date" || field.type === "datetime") && text && !isValidDate(text)) throw new Error(`${SCHEMAS[key].name}板块第 ${index + 1} 条记录的“${field.label}”日期无效`);
             record[field.key] = text;
-            // 时间部分宽松处理：无法解析时置空，不影响其余字段的恢复。
-            if (field.type === "datetime") record[field.timeKey] = sanitizeTime(item[field.timeKey]);
+            // 时间部分宽松处理：无法解析时置空，不影响其余字段的恢复；
+            // 只有完整日期（YYYY-MM-DD）才保留时间，避免恢复出「只有时间」或「只有年份却带时间」的脏记录。
+            if (field.type === "datetime") record[field.timeKey] = isFullDate(text) ? sanitizeTime(item[field.timeKey]) : "";
           }
         });
         record.name = name;
@@ -1819,6 +1825,7 @@ button:focus-visible, select:focus-visible, input[type="radio"]:focus-visible {
 
     var hadController = !!navigator.serviceWorker.controller;   // 首次安装不刷新
     var reloading = false;
+    var reloadPending = false;
     var lastRemoteCheck = 0;
 
     function canReloadNow() {
@@ -1828,15 +1835,23 @@ button:focus-visible, select:focus-visible, input[type="radio"]:focus-visible {
       return !document.querySelector('.sheet-backdrop:not([hidden]), .dialog-backdrop:not([hidden]), .tsheet-mask:not([hidden]), .modal-mask:not([hidden])');
     }
 
+    // 新版本接管或检测到线上版本变化后申请刷新：等弹层全部关闭、且不在输入态才刷新；
+    // 页面退到后台时暂停 1.2s 轮询（避免长期占用定时器），回到前台由 visibilitychange 续上。
+    function requestRefreshWhenIdle() {
+      reloadPending = true;
+      refreshWhenIdle();
+    }
+
     function refreshWhenIdle() {
-      if (reloading) return;
+      if (!reloadPending || reloading) return;
+      if (document.visibilityState !== 'visible') return;
       if (!canReloadNow()) { setTimeout(refreshWhenIdle, 1200); return; }
       reloading = true;
       window.location.reload();
     }
 
     navigator.serviceWorker.addEventListener('controllerchange', function () {
-      if (hadController) refreshWhenIdle();
+      if (hadController) requestRefreshWhenIdle();
       hadController = true;
     });
 
@@ -1854,7 +1869,7 @@ button:focus-visible, select:focus-visible, input[type="radio"]:focus-visible {
           var doc = new DOMParser().parseFromString(html, 'text/html');
           var remoteMeta = doc.querySelector('meta[name="app-version"]');
           var remoteVer = remoteMeta ? remoteMeta.content.trim() : '';
-          if (remoteVer && remoteVer !== localVer) refreshWhenIdle();
+          if (remoteVer && remoteVer !== localVer) requestRefreshWhenIdle();
         })
         .catch(function () { /* 断网或离线时静默忽略 */ });
     }
@@ -1869,6 +1884,7 @@ button:focus-visible, select:focus-visible, input[type="radio"]:focus-visible {
           if (document.visibilityState !== 'visible') return;
           registration.update();
           checkRemoteHtmlVersion();
+          refreshWhenIdle(); // 后台期间挂起的刷新请求，回到前台后继续执行
         });
       }).catch(function () { /* 注册失败不影响记录功能 */ });
     });
